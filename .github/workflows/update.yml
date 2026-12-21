@@ -1,0 +1,73 @@
+name: Build RPZ
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: gardev-rpz-publish
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y bind9-utils p7zip-full
+      - run: bash test/check.sh
+  build:
+    if: github.ref_name == github.event.repository.default_branch
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y bind9-utils p7zip-full jq
+      - name: Previous v2 baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release list --limit 1 --exclude-pre-releases --exclude-drafts --json tagName > tags.json
+          if [[ $(jq length tags.json) -gt 0 ]]; then
+            tag=$(jq -r '.[0].tagName' tags.json)
+            if [[ "$tag" == rpz-v2-* ]]; then
+              gh release download "$tag" -p statistics.json -p '*.txt.gz' -D previous
+            fi
+          fi
+      - name: Normalize, validate and compare
+        env:
+          ALLOW_MIRROR: ${{ vars.ALLOW_MIRROR }}
+        run: |
+          node build.cjs
+          (cd dist && sha256sum -c SHA256SUMS)
+          {
+            echo '### Gardev RPZ Build Statistics'
+            echo '```json'
+            jq . dist/statistics.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Release validated assets and prune old releases
+        if: vars.RPZ_MODE == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETENTION_RELEASES: ${{ vars.RETENTION_RELEASES }}
+        run: |
+          set -euo pipefail
+          tag="rpz-v2-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Gardev RPZ v2.1 - $(date -u '+%F %R UTC')" --notes-file SOURCES.md dist/*
+          gh release edit "$tag" --draft=false --latest
+          keep="${RETENTION_RELEASES:-12}"
+          if [[ "$keep" =~ ^[0-9]+$ ]] && (( keep >= 2 )); then
+            gh release list --limit 100 --exclude-drafts --json tagName \
+              | jq -r --argjson k "$keep" '[.[] | select(.tagName | startswith("rpz-v2-"))][($k):][].tagName' \
+              | while IFS= read -r old_tag; do
+                  [[ -n "$old_tag" ]] && gh release delete "$old_tag" --yes --cleanup-tag || true
+                done
+          fi

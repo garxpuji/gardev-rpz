@@ -1,0 +1,53 @@
+{
+  "lite": [
+    "trustpositif"
+  ],
+  "security": [
+    "malware",
+    "phishing",
+    "cryptomining"
+  ],
+  "standard": [
+    "trustpositif",
+    "malware",
+    "phishing",
+    "cryptomining"
+  ],
+  "family": [
+    "trustpositif",
+    "malware",
+    "phishing",
+    "cryptomining",
+    "adult",
+    "gambling"
+  ],
+  "strict": [
+    "trustpositif",
+    "malware",
+    "phishing",
+    "cryptomining",
+    "adult",
+    "gambling",
+    "doh-bypass"
+  ],
+  "adblock": [
+    "ads",
+    "tracker"
+  ],
+  "ultimate": [
+    "trustpositif",
+    "malware",
+    "phishing",
+    "cryptomining",
+    "ads",
+    "tracker",
+    "adult",
+    "gambling",
+    "fakenews",
+    "doh-bypass"
+  ],
+  "custom": [
+    "phishing",
+    "tracker"
+  ]
+}

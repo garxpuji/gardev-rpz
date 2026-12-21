@@ -1,0 +1,11 @@
+{
+  "repository": "OWNER/gardev-rpz",
+  "profile": "security",
+  "categories": [
+    "phishing",
+    "tracker"
+  ],
+  "wildcard": false,
+  "target": ".",
+  "format": "raw"
+}

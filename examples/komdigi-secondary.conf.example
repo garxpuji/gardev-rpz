@@ -1,0 +1,11 @@
+// Optional. Replace BOTH example values with officially supplied details.
+// Do not use if a TrustPositif zone is already configured.
+zone "policy.example" {
+    type secondary;
+    primaries { 192.0.2.1 port 53; };
+    file "/var/cache/bind/komdigi-rpz.raw";
+    masterfile-format raw;
+    allow-transfer { none; };
+    allow-query { none; };
+    notify no;
+};

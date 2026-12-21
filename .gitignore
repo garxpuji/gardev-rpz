@@ -1,0 +1,15 @@
+dist/
+work/
+previous/
+tags.json
+.env
+*.key
+*.raw
+*.jnl
+*.log
+node_modules/
+/local.json
+*.zip
+*.zone
+*.gz
+*.7z

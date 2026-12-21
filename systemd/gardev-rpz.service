@@ -1,0 +1,11 @@
+[Unit]
+Description=Validate and apply Gardev RPZ
+After=network-online.target named.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gardev-rpz update
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=75min

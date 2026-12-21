@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+if [[ "${1:-}" == "status" ]]; then
+  exec /usr/bin/node /usr/local/lib/gardev-rpz/sync.cjs "$@"
+fi
+exec flock -n /etc/bind/gardev-rpz/sync.lock /usr/bin/node /usr/local/lib/gardev-rpz/sync.cjs "$@"

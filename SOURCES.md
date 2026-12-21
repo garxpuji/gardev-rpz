@@ -1,0 +1,26 @@
+# Gardev RPZ v2.1 — Upstream Sources & Attribution
+
+**Gardev RPZ** normalizes, validates against the official IANA TLD list, deduplicates, and compiles upstream domain feeds into standard DNS Response Policy Zone (RPZ) files every 6 hours. Public releases emit exact-name `NXDOMAIN` (`CNAME .`) records; local BIND9 clients may compile binary `raw` zones and optionally rewrite actions to custom landing pages (*laman labuh*), `NODATA`, `rpz-drop.`, or wildcard (`*.domain`) triggers.
+
+This project is an independent aggregator and tooling suite. It is not affiliated with or endorsed by any upstream provider. Full live capture timestamps, per-source counts, rejected line counts, SHA-256 digests, and `origin`/`stale` indicators are published in `statistics.json` on each release.
+
+## Upstream Blocklist & Validation Sources
+
+| Category | Upstream Maintainer / Project | Feed URL | Scope & Notes |
+|---|---|---|---|
+| `trustpositif` *(primary)* | **Kementerian Komunikasi dan Digital RI (Komdigi)** — [trustpositif.komdigi.go.id](https://trustpositif.komdigi.go.id/) | `https://trustpositif.komdigi.go.id/assets/db/domains_isp` | Official Indonesian Internet Sehat ISP domain list (converted independently via HTTPS) |
+| `trustpositif` *(optional mirror)* | **Harry DS Alsyundawy** — [alsyundawy/TrustPositif](https://github.com/alsyundawy/TrustPositif) & reference [alsyundawy/sunat-trustpositif](https://github.com/alsyundawy/sunat-trustpositif) | `https://raw.githubusercontent.com/alsyundawy/TrustPositif/main/domains_isp.7z` | Independent community `.7z` mirror (used only when `ALLOW_MIRROR=yes` and primary download fails) |
+| `malware` | **HaGeZi (Gerd Naschenweng)** — [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif-onlydomains.txt` | Threat Intelligence Feeds (malware, C2, botnets, scams, phishing) |
+| `phishing` | **Phishing Army (Andrea Draghetti)** — [phishing.army](https://www.phishing.army/downloads/) | `https://www.phishing.army/download/phishing-army-domains.txt` | Active phishing domains aggregated from PhishTank, OpenPhish, PhishFindR, Cert.pl, and URLScan |
+| `cryptomining` | **Université Toulouse Capitole (Prigent) via Firebog** — [dsi.ut-capitole.fr](https://dsi.ut-capitole.fr/blacklists/) / [firebog.net](https://firebog.net/) & **Hoshsadiq NoCoin** — [hoshsadiq/adblock-nocoin-list](https://github.com/hoshsadiq/adblock-nocoin-list) | `https://v.firebog.net/hosts/Prigent-Crypto.txt`<br>`https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/hosts.txt` | Browser coin-miners and cryptojacking infrastructure |
+| `ads` | **StevenBlack Hosts** — [StevenBlack/hosts](https://github.com/StevenBlack/hosts) & **HaGeZi Multi PRO** — [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts`<br>`https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt` | Unified adware, malvertising, telemetry, and general nuisance domains |
+| `tracker` | **EasyPrivacy (EasyList Authors) via Firebog** — [easylist.to](https://easylist.to/) / [firebog.net](https://firebog.net/) | `https://v.firebog.net/hosts/Easyprivacy.txt` | Web analytics, cross-site trackers, and telemetry hosts |
+| `adult` | **HaGeZi NSFW** — [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw-onlydomains.txt` | Adult / NSFW content blocklist |
+| `gambling` | **HaGeZi Gambling** — [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/gambling-onlydomains.txt` | Online gambling & betting domains |
+| `fakenews` | **HaGeZi Fake** — [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/fake-onlydomains.txt` | Fake shops, scam portals, and fraudulent news sites |
+| `doh-bypass` | **HaGeZi Encrypted DNS Bypass** — [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-onlydomains.txt` | Public DoH / DoT / DoQ resolver endpoints to prevent DNS policy bypass |
+| TLD Validation | **IANA Root Zone Database** — [iana.org](https://www.iana.org/domains/root/db) | `https://data.iana.org/TLD/tlds-alpha-by-domain.txt` | Authoritative list of valid Top-Level Domains |
+
+## Licensing & Redistribution Notice
+
+The MIT License in [LICENSE](LICENSE) applies **only to the Gardev RPZ source code, scripts, and configuration templates**. Third-party domain lists remain subject to their respective upstream licenses, terms of use, attribution requirements, and commercial/non-commercial conditions. Before enabling public redistribution (`RPZ_MODE=publish`), review each upstream project's current terms and adjust `config/feeds.json` and `config/profiles.json` if needed. Never commit private ISP ACLs, credentials, or authenticated feeds to a public repository.

@@ -1,0 +1,85 @@
+{
+  "trustpositif": {
+    "min": 10000,
+    "minRatio": 0.75,
+    "maxRatio": 2.5,
+    "urls": [
+      "https://trustpositif.komdigi.go.id/assets/db/domains_isp"
+    ],
+    "mirror": "https://raw.githubusercontent.com/alsyundawy/TrustPositif/main/domains_isp.7z"
+  },
+  "malware": {
+    "min": 1000,
+    "minRatio": 0.6,
+    "maxRatio": 2.5,
+    "urls": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif-onlydomains.txt"
+    ]
+  },
+  "phishing": {
+    "min": 50,
+    "minRatio": 0.35,
+    "maxRatio": 4.0,
+    "urls": [
+      "https://www.phishing.army/download/phishing-army-domains.txt"
+    ]
+  },
+  "cryptomining": {
+    "min": 20,
+    "minRatio": 0.5,
+    "maxRatio": 3.0,
+    "urls": [
+      "https://v.firebog.net/hosts/Prigent-Crypto.txt",
+      "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/hosts.txt"
+    ]
+  },
+  "ads": {
+    "min": 5000,
+    "minRatio": 0.7,
+    "maxRatio": 2.2,
+    "urls": [
+      "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt"
+    ]
+  },
+  "tracker": {
+    "min": 100,
+    "minRatio": 0.6,
+    "maxRatio": 2.5,
+    "urls": [
+      "https://v.firebog.net/hosts/Easyprivacy.txt"
+    ]
+  },
+  "adult": {
+    "min": 1000,
+    "minRatio": 0.7,
+    "maxRatio": 2.5,
+    "urls": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw-onlydomains.txt"
+    ]
+  },
+  "gambling": {
+    "min": 1000,
+    "minRatio": 0.7,
+    "maxRatio": 2.5,
+    "urls": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/gambling-onlydomains.txt"
+    ]
+  },
+  "fakenews": {
+    "min": 20,
+    "minRatio": 0.5,
+    "maxRatio": 3.0,
+    "urls": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/fake-onlydomains.txt"
+    ]
+  },
+  "doh-bypass": {
+    "min": 100,
+    "minRatio": 0.5,
+    "maxRatio": 3.0,
+    "urls": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-onlydomains.txt"
+    ]
+  }
+}

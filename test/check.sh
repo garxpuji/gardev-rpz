@@ -1,0 +1,61 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for file in *.cjs lib/*.cjs test/*.cjs; do node --check "$file"; done
+for file in install.sh uninstall.sh bin/gardev-rpz test/check.sh; do bash -n "$file"; done
+node test/policy.cjs
+named-checkconf examples/zone.conf
+
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+cp -r lib config examples build.cjs sync.cjs "$scratch/"
+cd "$scratch"
+
+node build.cjs --fixture
+test -s dist/allow.txt
+test -s dist/block.txt
+(cd dist && sha256sum -c SHA256SUMS)
+for z in dist/*.zone.gz; do
+  gzip -dc "$z" > test.zone
+  named-checkzone -q gardev-rpz test.zone
+done
+expected=$(node -p "Object.keys(require('./config/feeds.json')).length + 1")
+test "$(gzip -dc dist/domains.txt.gz | wc -l)" -eq "$expected"
+
+mv dist previous
+rm -rf work
+node build.cjs --fixture
+node -e 'for(const x of Object.values(require("./dist/statistics.json").categories))if(x.added||x.removed)throw Error("bad delta")'
+
+# Verify profile category edit does not trip prior guard
+rm -rf previous work
+mv dist previous
+node -e 'const fs=require("node:fs"),p=JSON.parse(fs.readFileSync("config/profiles.json"));p.custom=["malware","phishing","tracker","ads"];fs.writeFileSync("config/profiles.json",JSON.stringify(p,null,2))'
+node build.cjs --fixture
+
+# Verify client sync init, check, raw compile, custom target redirect, and status
+client="$scratch/client"
+mkdir -p "$client"
+cp examples/zone.conf "$client/zone.conf"
+printf 'allowed.example\n' > "$client/allow.txt"
+printf 'localblock.example\n' > "$client/block.txt"
+cat > "$client/local.json" <<'JSON'
+{
+  "repository": "garxpuji/gardev-rpz",
+  "profile": "security",
+  "categories": ["malware", "phishing", "cryptomining"],
+  "wildcard": true,
+  "target": "lamanlabuh.isp.example",
+  "format": "raw",
+  "metricsFile": "./metrics.prom"
+}
+JSON
+GARDEV_ROOT="$client" GARDEV_BASE_URL="file://$scratch/dist/" GARDEV_FIXTURE=1 node sync.cjs init
+GARDEV_ROOT="$client" GARDEV_BASE_URL="file://$scratch/dist/" GARDEV_FIXTURE=1 node sync.cjs check
+GARDEV_ROOT="$client" node sync.cjs status --json > "$client/status.json"
+named-compilezone -q -f raw -F text -s full -o "$client/decompiled.txt" gardev-rpz "$client/rpz.zone"
+grep -q 'localblock\.example\.gardev-rpz\..*CNAME.*lamanlabuh\.isp\.example\.' "$client/decompiled.txt"
+grep -q 'allowed\.example\.gardev-rpz\..*CNAME.*rpz-passthru\.' "$client/decompiled.txt"
+grep -q 'lamanlabuh\.isp\.example\.gardev-rpz\..*CNAME.*rpz-passthru\.' "$client/decompiled.txt"
+grep -q 'gardev_rpz_sync_success 1' "$client/metrics.prom"
+echo "All Gardev RPZ checks passed"
