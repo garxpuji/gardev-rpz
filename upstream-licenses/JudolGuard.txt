@@ -1,0 +1,5 @@
+JudolGuard Blocklists © 2025 FysoraDNS, licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/evozifans/judolguard-blocklists
+GarDev normalizes, filters for gambling indicators, excludes protected names,
+and merges exact hostnames with other feeds. No endorsement implied.

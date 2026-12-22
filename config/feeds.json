@@ -41,6 +41,12 @@
         "url": "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt",
         "min": 800,
         "max": 5000
+      },
+      {
+        "url": "https://raw.githubusercontent.com/phishdestroy/destroylist/main/list.txt",
+        "scope": "fraud-id",
+        "min": 10,
+        "max": 500
       }
     ]
   },
@@ -84,6 +90,14 @@
     "maxRatio": 2.5,
     "urls": [
       "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/gambling-onlydomains.txt"
+    ],
+    "supplements": [
+      {
+        "url": "https://raw.githubusercontent.com/evozifans/judolguard-blocklists/main/blocklist/judol-guard.txt",
+        "scope": "judol",
+        "min": 100,
+        "max": 8000
+      }
     ]
   },
   "fakenews": {

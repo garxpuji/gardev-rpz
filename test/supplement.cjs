@@ -12,6 +12,10 @@ assert.deepEqual([...data.names], ['abc.com'])
 assert.equal(data.excluded, 2)
 for (const input of ['bad.com\nhttps://bad.com', 'guard.io','a.com\nb.com\nc.com'])
   assert.throws(() => parse(input, tld, lists, feed))
+const scoped = (scope, input) => [...parse(input.join('\n'), tld, lists, { ...feed, scope }).names]
+assert.deepEqual(scoped('judol', ['slot88.com','slot88.shop.com','antislot88.com','slot.com','slot88.co.id']), ['slot88.com'])
+assert.deepEqual(scoped('fraud-id', ['undian-shopee.com','dana.com','hadiah.com','klaim-dana.guard.io','klaim-dana.go.id']), ['undian-shopee.com'])
+assert.throws(() => scoped('other', ['slot88.com']))
 console.log('Supplement filters and source guards passed')
 
 if (process.platform === 'win32') return // wc and sort are Linux client dependencies
