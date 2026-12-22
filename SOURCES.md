@@ -31,3 +31,11 @@ This project is an independent aggregator and tooling suite. It is not affiliate
 ## Licensing & Redistribution Notice
 
 The MIT License in [LICENSE](LICENSE) applies **only to the Gardev RPZ source code, scripts, and configuration templates**. Third-party domain lists remain subject to their respective upstream licenses, terms of use, attribution requirements, and commercial/non-commercial conditions. Before enabling public redistribution (`RPZ_MODE=publish`), review each upstream project's current terms and adjust `config/feeds.json` and `config/profiles.json` if needed. Never commit private ISP ACLs, credentials, or authenticated feeds to a public repository.
+
+## 2.4.0
+
+Family builds check 550 previously unblocked Tranco names (https://tranco-list.eu/, CC BY 4.0, local 2026-12-22 snapshot, filtered against 2.3.1). Protected services require review on a hit. Neither list overrides a security decision. "exclusive" counts accepted names found in just one successful source before allow rules, omitted for stale builds. "added" is incremental within a category.
+
+- Phishing.Database MIT, ACTIVE shard 1 only, Indonesian brand and lure pairs filtered through the suffix and popularity checks. https://github.com/Phishing-Database/Phishing.Database
+- review:ojk requires current TrustPositif overlap. Pinjaman entries 1 and 4 from https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Documents/Pages/Satgas-PASTI-Tindak-Aktivitas-Keuangan-Ilegal%2C-Penipuan-Transaksi-Keuangan%2C-dan-Pergadaian-Ilegal/Lampiran%20Daftar%20Website%20Pinjaman%20Online%20Ilegal%20Oktober%202026.pdf and investment entries 15–20 from https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Documents/Pages/Satgas-PASTI-Imbau-Masyarakat-Waspadai-Penipuan-Menggunakan-AI/Lampiran%20-%20Daftar%20Pinjol%20Ilegal%2C%20Pinpri%2C%20dan%20Investasi%20Ilegal%2015%20November%202025.pdf.
+- review:android-botnet uses Black Hawk and RatHat indicators from https://act.starlabs.sg/ and the dedicated Kimwolf RPC endpoint from https://unit42.paloaltonetworks.com/kimwolf-v7-botnet-malware/ . No shared RPC providers or IPs. Review expiry is in lib/registry.cjs.

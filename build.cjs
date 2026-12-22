@@ -9,7 +9,7 @@ let exclusions
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.3.1', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.4.0', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {
@@ -79,6 +79,7 @@ async function category(k, feed, tlds) {
         meta.sources.push({ url, total: n, rejected })
       }
       sort(files, 'names')
+      files.forEach((file, i) => fs.copyFileSync(file, 'src-' + k + '-' + i))
       const sameOrigin = before && !before.stale && before.origin === origin
       guard(count('names'), min, sameOrigin ? (before.primaryTotal ?? before.total) : null, minRatio, maxRatio)
     } finally {
@@ -107,6 +108,7 @@ async function category(k, feed, tlds) {
 
   try {
     if (feed.supplements && !fixture && !meta.stale) augment(feed, meta, before, tlds, exclusions)
+    if (k === 'trustpositif' && !meta.stale) fs.linkSync('names', 'trust-current')
     meta.total = count('names')
     Object.assign(meta, delta('names', prev))
     meta.unchangedSince = meta.added === 0 && meta.removed === 0
@@ -157,6 +159,7 @@ async function main() {
   }
   for (const [k, feed] of Object.entries(feeds)) await category(k, feed, tlds)
 
+  if (!fixture) require('./report.cjs')(stats.categories)
   const allowList = [...allow].sort().map(x => x + '\n').join('')
   const blockList = [...block].sort().map(x => x + '\n').join('')
   fs.writeFileSync('block', blockList)
@@ -195,6 +198,13 @@ async function main() {
         for (const k of group) fs.linkSync('group-' + k, k + '.txt')
         const policy = assess(group, allow, block, '.')
         rm(...group.map(k => k + '.txt'))
+        if (!fixture) {
+          const normal = require('./registry.cjs').normal
+          if (new Set(normal).size < 500) throw Error('Regression sample too small')
+          fs.writeFileSync('controls', normal.join('\n') + '\n')
+          run('bash', ['-c', 'grep -Fxf controls "$@" && exit 2; test $? = 1', 'controls', ...files])
+          stats.normalControls = normal.length
+        }
         const critical = policy.review.filter(r => r.critical).length
         stats.familyAudit = {
           reviewCandidates: policy.review.length, criticalMatches: critical,

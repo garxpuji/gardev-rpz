@@ -20,6 +20,11 @@
         "url": "https://raw.githubusercontent.com/ShadowWhisperer/BlockLists/master/Lists/Malware",
         "min": 10000,
         "max": 50000
+      },
+      {
+        "url": "review:android-botnet",
+        "min": 1,
+        "max": 5
       }
     ]
   },
@@ -47,6 +52,17 @@
         "scope": "fraud-id",
         "min": 10,
         "max": 500
+      },
+      {
+        "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE1.txt",
+        "scope": "fraud-id",
+        "min": 20,
+        "max": 1200
+      },
+      {
+        "url": "review:ojk",
+        "min": 1,
+        "max": 12
       }
     ]
   },

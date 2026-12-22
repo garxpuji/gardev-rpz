@@ -282,7 +282,7 @@ async function sync() {
   const selective = policy ? [...policy.wildcard].sort() : []
   const exceptions = policy && ['trustpositif', 'malware', 'phishing'].every(k => cats.includes(k))
     ? [...policy.exceptions].sort() : []
-  if (policy?.review.some(r => r.critical)) console.warn('Critical domain matched, review state.json')
+  if (policy?.review.some(r => r.critical)) { if (mode !== 'check') throw Error('Protected domain matched, inspect candidate before applying'); console.warn('Protected domain matched') }
   if (cfg.verifyIndex !== undefined && typeof cfg.verifyIndex !== 'boolean') throw Error('Invalid verifyIndex')
   for (const d of exceptions) allow.add(d)
   fs.writeFileSync('extra', [...block].map(x => x + '\n').join(''))
