@@ -73,10 +73,10 @@ function source(k) {
   const repo=cfg.repository
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw Error('Bad repository')
   const releases='https://github.com/'+repo+'/releases/'
-  if(k==='base')return releases+'latest/download/'
-  download('https://api.github.com/repos/'+repo+'/releases?per_page=40','index',6000000,30)
-  const tag=json('index').sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).find(r=>r.prerelease && !r.draft && /^security-\d+-\d+$/.test(r.tag_name))
-  if(!tag) throw Error('No Threats release')
+  const pattern=k==='base'?/^base-\d+-\d+$/:/^security-\d+-\d+$/
+  download('https://api.github.com/repos/'+repo+'/releases?per_page=60','index',12000000,30)
+  const tag=json('index').sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).find(r=>r.prerelease && !r.draft && pattern.test(r.tag_name))
+  if(!tag) throw Error('No release for '+k)
   return releases+'download/'+tag.tag_name+'/'
 }
 async function update(k,init) {
@@ -94,7 +94,7 @@ async function update(k,init) {
   const sums=new Map(fs.readFileSync('SHA256SUMS','utf8').trim().split('\n').map(l=>l.trim().split(/\s+/).reverse()))
   get('statistics.json',1000000)
   const stats=json('statistics.json'), maxAge=k==='base'?86400:7200
-  if(stats.version!==2 || stats.channel!==(k==='base'?'full':'threats') || stats.health!=='fresh' ||
+  if(stats.version!==2 || stats.channel!==k || stats.health!=='fresh' ||
      !(stats.normalControls>=500) || stats.familyAudit.criticalMatches!==0 || !Number.isSafeInteger(stats.serial) ||
      stats.serial<(old?.release||0) || stats.serial>now()+300 || now()-stats.serial>maxAge) throw Error('Rejected snapshot '+k)
   const target=targetName(cfg.target)

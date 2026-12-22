@@ -27,6 +27,13 @@ jobs:
           set -euo pipefail
           tag=$(gh release view --json tagName -q .tagName)
           gh release download "$tag" -D previous -p statistics.json -p trustpositif.txt.gz -p malware.txt.gz -p phishing.txt.gz -p cryptomining.txt.gz
+          b=$(gh release list --limit 60 --json tagName,publishedAt -q '[.[]|select(.tagName|test("^base-[0-9]+-[0-9]+$"))]|sort_by(.publishedAt)|last|.tagName // empty')
+          if [[ -n "$b" ]]; then
+            gh release download "$b" -D anchor -p statistics.json -p trustpositif.txt.gz
+            mv anchor/trustpositif.txt.gz previous/
+            jq -s '.[0] * {categories:{trustpositif:.[1].categories.trustpositif}}' previous/statistics.json anchor/statistics.json > merged.json
+            mv merged.json previous/statistics.json
+          fi
           node build.cjs --threats
           (cd dist && sha256sum -c SHA256SUMS)
           jq -e '.channel=="threats" and .health=="fresh" and .normalControls>=500 and .familyAudit.criticalMatches==0' dist/statistics.json

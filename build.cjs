@@ -6,6 +6,8 @@ const feeds = require('./config/feeds.json'), profiles = require('./config/profi
 const { validateBody, retryContent, reusable } = require('./lib/feed.cjs')
 const { prepare, augment } = require('./lib/supplement.cjs')
 let exclusions
+const baseOnly = process.argv.includes('--base')
+const baseCats = ['trustpositif','adult','gambling']
 const fast = process.argv.includes('--threats')
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
@@ -162,9 +164,9 @@ async function main() {
     if (!reusable(old.categories?.trustpositif)) throw Error('Missing current OJK baseline')
     fs.renameSync(previous('trustpositif'), 'trust-current')
   }
-  stats.channel = fast ? 'threats' : 'full'
+  stats.channel = fast ? 'threats' : baseOnly ? 'base' : 'full'
   for (const [k, feed] of Object.entries(feeds)) {
-    if (!fast || profiles.security.includes(k)) await category(k, feed, tlds)
+    if (baseOnly ? baseCats.includes(k) : !fast || profiles.security.includes(k)) await category(k, feed, tlds)
   }
 
   require('./lib/report.cjs')(stats.categories)
@@ -174,7 +176,7 @@ async function main() {
   fs.writeFileSync(dir + 'allow.txt', '# Gardev RPZ public allowlist\n' + allowList)
   fs.writeFileSync(dir + 'block.txt', '# Gardev RPZ public blocklist\n' + blockList)
 
-  for (const [name, list] of Object.entries(profiles)) {
+  for (const [name, list] of Object.entries(baseOnly ? {base:baseCats} : profiles)) {
     if (fast && name !== 'security') continue
     if (!token.test(name) || Object.hasOwn(feeds, name)) throw Error('Invalid profile name: ' + name)
     const group = select(list, feeds)
@@ -201,7 +203,7 @@ async function main() {
         unpack(dir + k + '.txt.gz', gfile)
         files.push(gfile)
       }
-      if (fast || name === 'family') {
+      if (fast || baseOnly || name === 'family') {
         // Check individual sources before merging loses provenance.
         const { assess } = require('./lib/quality.cjs')
         for (const k of group) fs.linkSync('group-' + k, k + '.txt')
@@ -250,7 +252,7 @@ async function main() {
   for (const k of stats.staleCategories) {
     if (!reusable(stats.categories[k])) throw Error('Expired fallback: ' + k)
   }
-  if (!fixture && (fast || old.release !== stats.release) && stats.health !== 'fresh') throw Error('Incomplete upgrade, keeping previous release')
+  if (!fixture && (fast || baseOnly || old.release !== stats.release) && stats.health !== 'fresh') throw Error('Incomplete upgrade, keeping previous release')
   save(dir + 'statistics.json', stats)
   fs.writeFileSync(dir + 'SHA256SUMS', fs.readdirSync(dir).sort().map(f => digest(dir + f) + '  ' + f + '\n').join(''))
 }
