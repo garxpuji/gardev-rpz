@@ -1,4 +1,4 @@
-# Gardev RPZ v2.5.0
+# Gardev RPZ v2.6.0
 
 ## Mode Family dengan dua zona
 

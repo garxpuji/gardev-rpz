@@ -117,7 +117,7 @@ async function update(k,init) {
     const n=count(path)
     if(n!==m.total)throw Error('Count mismatch')
     guard(n,feeds[cat].min,old?.freshness[cat].total,feeds[cat].minRatio,feeds[cat].maxRatio)
-    freshness[cat]={total:n,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
+    freshness[cat]={sources:[...m.sources,...(m.supplements||[])],total:n,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
   }
   for(const f of ['allow.txt','block.txt'])get(f,5000000)
   const allow=rules('allow.txt'),block=rules('block.txt')
@@ -164,6 +164,8 @@ async function update(k,init) {
     }
     z.reloadSeconds=(Date.now()-start)/1000; z.applied=now()
   }
+  // Keep sorted, normalized inputs for private classification of BIND events.
+  for(const cat of cats) fs.renameSync(cat+'.txt',root+'/category-'+cat+'.txt')
   fs.renameSync('names',root+'/'+k+'.names')
   if(s.base && s.threats) {
     const overlap=Number(run('bash',['-o','pipefail','-c','comm -12 "$1" "$2" | wc -l','overlap',root+'/base.names',root+'/threats.names']))
