@@ -4,6 +4,7 @@ const { guard, select, targetName } = require('./lib/policy.cjs')
 const { run, download, digest, json, save, unpack, rm, count, sort, rules, scan, zone } = require('./lib/io.cjs')
 const profiles = require('./config/profiles.json'), feeds = require('./config/feeds.json')
 
+const { assess } = require('./lib/quality.cjs')
 const root = process.env.GARDEV_ROOT || '/etc/bind/gardev-rpz'
 const cfg = json(root + '/local.json')
 const dst = root + '/rpz.zone', state = root + '/state.json', zoneConf = root + '/zone.conf'
@@ -44,8 +45,15 @@ function writeMetrics(ok, info = {}) {
       '# HELP gardev_rpz_domains_total Active blocked domain count in local zone.',
       '# TYPE gardev_rpz_domains_total gauge',
       'gardev_rpz_domains_total{profile="' + prof + '"} ' + (info.count || 0),
+      'gardev_rpz_selective_wildcards ' + (info.selective?.length || 0),
+      'gardev_rpz_critical_matches ' + (info.review || []).filter(r => r.critical).length,
+      'gardev_rpz_review_candidates ' + (info.review?.length || 0),
+      'gardev_rpz_scoped_exceptions ' + (info.exceptions?.length || 0),
+      'gardev_rpz_reload_seconds ' + (info.reloadSeconds || 0),
       ...Object.entries(info.freshness || {}).flatMap(([k, v]) => [
         'gardev_rpz_category_fetched_timestamp_seconds{category="' + k + '"} ' + v.fetched,
+        'gardev_rpz_category_unchanged_since_seconds{category="' + k + '"} ' + (v.unchangedSince || v.fetched),
+        'gardev_rpz_category_mirror{category="' + k + '"} ' + Number(v.origin === 'mirror'),
         'gardev_rpz_category_stale{category="' + k + '"} ' + Number(v.stale)
       ])
     ].join('\n') + '\n'
@@ -84,21 +92,33 @@ function checkZoneConfFormat(format) {
     throw Error('local.json format is "text" but ' + zoneConf + ' sets "masterfile-format raw;"')
 }
 
+// SOA switches before BIND finishes indexing RPZ. On systemd hosts verify
+// the index completion event as well, scoped to this serial's load.
+function indexReady(since, serial) {
+  const messages = run('journalctl', ['-u', 'named.service', '--since', '@' + since,
+    '--no-pager', '-o', 'cat', '-g', '^(zone gardev-rpz/IN: loaded serial |rpz: gardev-rpz: reload done:)'])
+  const start = messages.lastIndexOf('zone gardev-rpz/IN: loaded serial ' + serial + '\n')
+  return start !== -1 && messages.slice(start).includes('rpz: gardev-rpz: reload done: success')
+}
+
 async function apply(file, expected, init) {
   const temp = root + '/.new'
   fs.copyFileSync(file, temp)
   fs.chmodSync(temp, 0o644)
   if (!init && fs.existsSync(dst)) {
+    if (fs.existsSync(state)) fs.copyFileSync(state, root + '/previous.json')
     fs.copyFileSync(dst, root + '/previous.zone')
     fs.chmodSync(root + '/previous.zone', 0o644)
   }
   fs.renameSync(temp, dst)
   if (init) return
   try {
+    const since = Math.floor(Date.now() / 1000) - 1
     run('rndc', ['reload', 'gardev-rpz'])
     for (let i = 0; i < 150; i++) {
       await wait(2000)
-      if (activeSerial(false) === expected) return
+      if (activeSerial(false) !== expected) continue
+      if (!cfg.verifyIndex || indexReady(since, expected)) return
     }
     throw Error('Serial ' + expected + ' not activated within 300s')
   } catch (e) {
@@ -128,6 +148,9 @@ function showStatus() {
     : 'OK'
   const report = {
     health,
+    clientVersion: '2.3',
+    selective: old.selective || [], exceptions: old.exceptions || [],
+    reviewCandidates: old.review?.length || 0, reloadSeconds: old.reloadSeconds || 0,
     repository: cfg.repository,
     profile: cfg.profile,
     categories: cfg.profile === 'custom' ? cfg.categories : profiles[cfg.profile],
@@ -172,6 +195,7 @@ async function sync() {
   const next = Math.max(now, prior + 1)
 
   if (mode === 'rollback') {
+    const restoredState = fs.existsSync(root + '/previous.json') ? json(root + '/previous.json') : null
     const prevZone = root + '/previous.zone'
     if (!fs.existsSync(prevZone)) throw Error('No previous.zone backup available for rollback')
     const prevFmt = old.prevFormat || old.format || format
@@ -192,7 +216,7 @@ async function sync() {
       fs.renameSync('restored.txt', 'restored')
     }
     await apply('restored', next, false)
-    const nextState = { ...old, hash: null, format, prevFormat: old.format || format, checked: now }
+    const nextState = { ...(restoredState || old), hash: null, zone: digest(dst), format, prevFormat: old.format || format, checked: now }
     save(state, nextState)
     writeMetrics(true, nextState)
     console.log('Rolled back gardev-rpz to previous zone with serial', next)
@@ -231,7 +255,7 @@ async function sync() {
     const meta = stats.categories[k]
     if (!meta || !Number.isSafeInteger(meta.fetched) || now - meta.fetched > 86400 || meta.fetched > now + 3600)
       throw Error('Category missing or too old: ' + k)
-    freshness[k] = { fetched: meta.fetched, stale: !!meta.stale, origin: meta.origin }
+    freshness[k] = { fetched: meta.fetched, stale: !!meta.stale, origin: meta.origin, unchangedSince: meta.unchangedSince || meta.fetched }
     if (meta.stale || meta.origin === 'mirror') {
       const w = k + ':' + meta.origin + (meta.stale ? ':stale' : '')
       warnings.push(w)
@@ -252,26 +276,39 @@ async function sync() {
   for (const d of rules(root + '/block.txt')) { allow.delete(d); block.add(d) }
   for (const d of rules(root + '/allow.txt')) allow.add(d)
 
+  if (cfg.qualityPolicy !== undefined && typeof cfg.qualityPolicy !== 'boolean') throw Error('Invalid qualityPolicy')
+  if (cfg.qualityPolicy && cfg.wildcard) throw Error('Selective policy conflicts with global wildcard')
+  const policy = cfg.qualityPolicy ? assess(cats, allow, block, target) : null
+  const selective = policy ? [...policy.wildcard].sort() : []
+  const exceptions = policy && ['trustpositif', 'malware', 'phishing'].every(k => cats.includes(k))
+    ? [...policy.exceptions].sort() : []
+  if (policy?.review.some(r => r.critical)) console.warn('Critical domain matched, review state.json')
+  if (cfg.verifyIndex !== undefined && typeof cfg.verifyIndex !== 'boolean') throw Error('Invalid verifyIndex')
+  for (const d of exceptions) allow.add(d)
   fs.writeFileSync('extra', [...block].map(x => x + '\n').join(''))
   sort([...inputs, 'extra'], 'merged')
   rm(...inputs, 'extra')
 
-  const n = await zone('merged', 'candidate', next, cfg.wildcard, allow, { target, format })
+  const n = await zone('merged', 'candidate', next, cfg.wildcard, allow, { target, format, selective: policy?.wildcard })
   const key = JSON.stringify([cfg.profile, cats, cfg.wildcard, target, format])
+  if (policy) console.log('Quality review:', policy.review.length, 'institutions,', selective.length, 'wildcards,', exceptions.length, 'scoped exceptions')
   if (mode !== 'check' && old.key === key) guard(n, 1, old.count, 0.5, 3.0)
 
-  const hash = crypto.createHash('sha256').update(digest('merged') + JSON.stringify([...allow].sort()) + key).digest('hex')
+  const hash = crypto.createHash('sha256').update(digest('merged') + JSON.stringify([...allow].sort()) + key + (selective.length ? JSON.stringify(selective) : '')).digest('hex')
   rm('merged')
   console.log('Checked', cfg.profile, n, 'domains; format=' + format, 'target=' + target + '; release', stats.serial)
   if (mode === 'check') return
 
+  let reloadSeconds = old.reloadSeconds || 0
   let prevFormat = old.prevFormat || null
   if (init || hash !== old.hash || !fs.existsSync(dst) || digest(dst) !== old.zone) {
     if (!init && fs.existsSync(dst)) prevFormat = old.format || format
+    const started = Date.now()
     await apply('candidate', next, init)
+    reloadSeconds = (Date.now() - started) / 1000
   }
 
-  const nextState = { key, count: n, release: stats.serial, hash, zone: digest(dst), format, prevFormat, warnings, freshness, checked: now }
+  const nextState = { key, selective, exceptions, review: policy?.review || [], reloadSeconds, count: n, release: stats.serial, hash, zone: digest(dst), format, prevFormat, warnings, freshness, checked: now }
   save('next.json', nextState)
   fs.renameSync('next.json', state)
   writeMetrics(true, nextState)
@@ -290,7 +327,7 @@ if (mode === 'status') {
   sync().catch(e => {
     console.error(e)
     const old = fs.existsSync(state) ? json(state) : {}
-    writeMetrics(false, old)
+    if (mode !== 'check') writeMetrics(false, old)
     if (mode !== 'check') notifyWebhook(e)
     process.exitCode = 1
   }).finally(() => {

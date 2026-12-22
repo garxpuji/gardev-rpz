@@ -5,6 +5,7 @@ for file in *.cjs lib/*.cjs test/*.cjs; do node --check "$file"; done
 for file in install.sh uninstall.sh bin/gardev-rpz test/check.sh; do bash -n "$file"; done
 node test/policy.cjs
 node test/feed.cjs
+node test/quality.cjs
 named-checkconf examples/zone.conf
 
 scratch=$(mktemp -d)
@@ -13,6 +14,7 @@ cp -r lib config examples build.cjs sync.cjs "$scratch/"
 cd "$scratch"
 
 node build.cjs --fixture
+node -e 'const s=require("./dist/statistics.json"); if(s.release!=="2.3" || s.familyAudit.criticalMatches!==0 || !s.categories.malware.unchangedSince)throw Error("missing feed telemetry")'
 test -s dist/allow.txt
 test -s dist/block.txt
 (cd dist && sha256sum -c SHA256SUMS)
@@ -61,4 +63,27 @@ grep -q 'lamanlabuh\.isp\.example\.gardev-rpz\..*CNAME.*rpz-passthru\.' "$client
 grep -q 'gardev_rpz_sync_success 1' "$client/metrics.prom"
 grep -Fq 'gardev_rpz_category_stale{category="phishing"} 0' "$client/metrics.prom"
 grep -Fq 'gardev_rpz_category_fetched_timestamp_seconds{category="phishing"}' "$client/metrics.prom"
+# Simulate BIND control and the second, asynchronous RPZ readiness event.
+mkdir mock
+cat > mock/rndc <<'MOCK'
+#!/bin/bash
+set -eu
+if [[ $1 == zonestatus ]]; then
+  echo "serial: $(cat "$GARDEV_ROOT/serial")"
+elif [[ $1 == reload ]]; then
+  named-compilezone -q -f raw -F text -s full -o "$GARDEV_ROOT/test.txt" gardev-rpz "$GARDEV_ROOT/rpz.zone"
+  awk '/ IN[[:space:]]+SOA|[[:space:]]SOA[[:space:]]/{print $7; exit}' "$GARDEV_ROOT/test.txt" > "$GARDEV_ROOT/serial"
+fi
+MOCK
+cat > mock/journalctl <<'MOCK'
+#!/bin/bash
+echo "zone gardev-rpz/IN: loaded serial $(cat "$GARDEV_ROOT/serial")"
+echo 'rpz: gardev-rpz: reload done: success'
+MOCK
+chmod +x mock/*
+echo 10 > "$client/serial"
+node -e 'let c=require("./client/local.json"); Object.assign(c,{qualityPolicy:true,wildcard:false,verifyIndex:true});require("fs").writeFileSync("client/local.json",JSON.stringify(c))'
+PATH="$PWD/mock:$PATH" GARDEV_ROOT="$client" GARDEV_BASE_URL="file://$scratch/dist/" GARDEV_FIXTURE=1 node sync.cjs update
+test -s "$client/previous.json"
+grep -q 'gardev_rpz_selective_wildcards 0' "$client/metrics.prom"
 echo "All Gardev RPZ checks passed"

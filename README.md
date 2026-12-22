@@ -1,4 +1,4 @@
-# Gardev RPZ v2.2
+# Gardev RPZ v2.3
 
 Generator otomatis dan klien **DNS Response Policy Zone (RPZ) BIND9** untuk Debian 13 / Ubuntu. Menggabungkan **10 kategori** dan **8 profil** siap pakai dengan pembaruan otomatis tiap **6 jam** via GitHub Actions, kompilasi zona biner cepat (`masterfile-format raw`), dukungan redirect *laman labuh* (block page ISP), integrasi metrik Prometheus, dan fitur *rollback* instan.
 
@@ -27,6 +27,25 @@ Seluruh data daftar domain pada **Gardev RPZ** diolah, dinormalisasi ke format A
 > **Catatan Atribusi:** Lisensi MIT pada repositori ini mencakup perangkat lunak generator & skrip klien **Gardev RPZ**, sedangkan masing-masing daftar domain pihak ketiga tetap tunduk pada ketentuan lisensi dan atribusi sumber asalnya. Lihat [SOURCES.md](SOURCES.md) sebelum mendistribusikan ulang.
 
 ---
+
+## Pembaruan 2.3
+
+Format aset tetap versi 2. File kategori publik tetap memuat indikator dari sumber asal. Klien menyusun kebijakan lokal setelah memeriksa checksum. Untuk menggunakan peninjauan Family di server yang sudah terpasang, tambahkan `"qualityPolicy": true` dan pertahankan `"wildcard": false` di local.json. Jalankan `gardev-rpz check` sebelum update. Kebijakan ini opsional. Jangan mengaktifkannya bersama wildcard global.
+
+- Lima domain khusus di lib/quality.cjs baru mendapat wildcard bila terdapat di TrustPositif dan gambling sekaligus. Nama dalam allowlist, subdomain yang dikecualikan, dan tujuan pengalihan membatalkan perluasan. Hindari menambahkan layanan bersama ke daftar ini.
+- Pengecualian terhadap klasifikasi adult hanya berlaku untuk nama persis rsup-drsitanala.go.id, setelah membandingkan dengan [direktori Kemenkes](https://rs.kemkes.go.id/hospitals/banten/rs-dr-sitanala-tangerang). Syaratnya TrustPositif, malware, dan phishing ikut diperiksa. Daftar lain yang aktif dan blokir manual tetap berlaku. Tinjau ulang bila ada insiden.
+- state.json mencatat selective, exceptions dan review beserta kategori asalnya. Review menandai domain utama institusi Indonesia dan sampel layanan penting. Daftar ini tidak menghapus indikator malware atau TrustPositif. Verifikasi status pemilik, laporan kompromi, waktu pemulihan dan daftar resmi sebelum memberi pengecualian. Hindari membuka URL yang belum diperiksa.
+- statistics.json memuat familyAudit dan unchangedSince (awal periode tanpa perubahan yang teramati). Angka di profil publik bisa berbeda dari hasil lokal. Waktu pengunduhan mirror tidak menjamin usia data sumber. Build memberi peringatan bila isi tidak berubah selama 24 jam.
+
+### Operasional BIND
+
+Pada BIND 9.20 dengan log systemd bernama named.service dan zona gardev-rpz di kelas IN tanpa view, opsi `"verifyIndex": true` menunggu serial SOA dan pesan keberhasilan indeks RPZ. Verifikasi format log terlebih dahulu. Jika tidak cocok atau terjadi timeout, klien memulihkan zona sebelumnya. Mode ini memerlukan journalctl dan akses jurnal. Klien juga menyimpan previous.json agar rollback mengembalikan metadata bersama zona.
+
+Untuk instalasi yang mengutamakan ketersediaan, uji `servfail-until-ready no;` dalam response-policy dan `reuseport no;` di options pada beban yang representatif. Selama startup jawaban dapat keluar sebelum seluruh kebijakan aktif. Opsi reuseport mengubah distribusi kueri dan bisa mengurangi throughput. Perubahan ini memerlukan restart BIND bergiliran. Installer tidak mengubah konfigurasi BIND operator. Lihat [referensi BIND](https://bind9.readthedocs.io/en/v9.20.16/reference.html).
+
+### Metrik
+
+Pantau gardev_rpz_reload_seconds, gardev_rpz_selective_wildcards, gardev_rpz_scoped_exceptions, gardev_rpz_review_candidates, gardev_rpz_critical_matches, gardev_rpz_category_mirror dan gardev_rpz_category_unchanged_since_seconds. Metrik domain menghitung nama eksplisit yang diblokir. Jumlah wildcard dihitung terpisah. Periksa kegagalan sinkronisasi, selisih serial antarresolver serta kenaikan SERVFAIL dan latensi setelah pembaruan.
 
 ## Perubahan v2.2
 

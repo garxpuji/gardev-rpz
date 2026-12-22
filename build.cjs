@@ -7,7 +7,7 @@ const { validateBody, retryContent, reusable } = require('./lib/feed.cjs')
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.2', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.3', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {
@@ -106,6 +106,8 @@ async function category(k, feed, tlds) {
   try {
     meta.total = count('names')
     Object.assign(meta, delta('names', prev))
+    meta.unchangedSince = meta.added === 0 && meta.removed === 0
+      ? (before?.unchangedSince || before?.fetched || meta.fetched) : meta.fetched
     gzip('names', base)
     meta.sha256 = digest(base)
     stats.categories[k] = meta
@@ -173,6 +175,21 @@ async function main() {
         unpack(dir + k + '.txt.gz', gfile)
         files.push(gfile)
       }
+      if (name === 'family') {
+        // Check individual sources before merging loses provenance.
+        const { assess } = require('./lib/quality.cjs')
+        for (const k of group) fs.linkSync('group-' + k, k + '.txt')
+        const policy = assess(group, allow, block, '.')
+        rm(...group.map(k => k + '.txt'))
+        const critical = policy.review.filter(r => r.critical).length
+        stats.familyAudit = {
+          reviewCandidates: policy.review.length, criticalMatches: critical,
+          wildcardCandidates: policy.wildcard.size, clinicalExceptions: policy.exceptions.size,
+          malwareInstitutionMatches: policy.review.filter(r => r.sources.includes('malware')).length
+        }
+        if (critical) console.warn('::warning::Critical service matches detected: ' + critical)
+        console.log('Family policy preview', stats.familyAudit)
+      }
       sort(files, 'merged')
       rm(...files.filter(f => f !== 'block'))
       await scan('merged', 'final', d => allow.has(d) ? '' : d + '\n')
@@ -190,6 +207,10 @@ async function main() {
 
   rm('block')
   stats.staleCategories = Object.keys(stats.categories).filter(k => stats.categories[k].stale)
+  for (const [k, meta] of Object.entries(stats.categories)) {
+    if (now - meta.unchangedSince >= 86400)
+      console.warn('::warning::' + k + ' content unchanged for at least 24h. Check upstream freshness.')
+  }
   stats.health = stats.staleCategories.length ? 'degraded' : 'fresh'
   for (const k of stats.staleCategories) {
     if (!reusable(stats.categories[k])) throw Error('Expired fallback: ' + k)
