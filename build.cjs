@@ -12,7 +12,7 @@ const fast = process.argv.includes('--threats')
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.6.0', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.6.1', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {

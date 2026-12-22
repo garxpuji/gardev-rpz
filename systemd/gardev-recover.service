@@ -1,0 +1,8 @@
+[Unit]
+Description=Recover interrupted GarDev Base update or retire drained companion
+After=named.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock -n -E 0 /etc/bind/gardev-rpz/sync.lock /usr/bin/python3 /usr/local/lib/gardev-rpz/guard.py recover
+TimeoutStartSec=10min

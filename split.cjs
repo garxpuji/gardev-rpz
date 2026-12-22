@@ -12,6 +12,10 @@ const zones = {
 }
 const root = process.env.GARDEV_ROOT || '/etc/bind/gardev-rpz'
 const cfg = json(root+'/local.json')
+const protectedBase = fs.existsSync(root+'/.guard-enabled') && process.argv[2]==='update' && process.argv[3]==='base'
+function protect(step) {
+  if(protectedBase) run('python3',[__dirname+'/guard.py',step])
+}
 const mode = process.argv[2]
 const now = () => Math.floor(Date.now()/1000)
 const read = file => fs.existsSync(file) ? json(file) : {}
@@ -151,11 +155,13 @@ async function update(k,init) {
       fs.copyFileSync(dst,root+'/previous-'+k+'.zone')
       fs.copyFileSync(root+'/split.json',root+'/previous-'+k+'.json')
     }
+    protect('begin')
     fs.renameSync('raw',dst)
     const start=Date.now()
     if(!init) {
-      try { await reload(name,next) }
+      try { await reload(name,next); protect('check') }
       catch(err) {
+        if(protectedBase) throw err
         fs.copyFileSync(root+'/previous-'+k+'.zone','restore')
         fs.renameSync('restore',dst)
         await reload(name,old.serial)
@@ -172,6 +178,7 @@ async function update(k,init) {
     s.count=s.base.count+s.threats.count-overlap
     publish(s)
   } else put(root+'/split.json',s)
+  if(changed) protect('commit')
   console.log(k,n,stats.serial,changed?'updated':'unchanged',z.reloadSeconds)
 }
 async function main() {
@@ -187,8 +194,10 @@ async function main() {
   if(!Object.hasOwn(zones,k)||!['init','update'].includes(mode))throw Error('Expected init/update base/threats')
   const tmp=fs.mkdtempSync(root+'/.split-')
   process.chdir(tmp)
+  if(mode==='update' && fs.existsSync(root+'/.guard-active'))throw Error('Pending recovery')
   try { await update(k,mode==='init') }
   catch(e) {
+    if(protectedBase && fs.existsSync(root+'/.guard-active'))protect('recover')
     if(mode==='update') {
       const s=state()
       if(s[k]){s[k].success=0;s[k].checked=now();s.last=k;put(root+'/split.json',s);metrics(s)}

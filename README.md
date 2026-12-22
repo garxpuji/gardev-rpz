@@ -1,4 +1,6 @@
-# Gardev RPZ v2.6.0
+# Gardev RPZ v2.6.1
+
+[Panduan BIND pendamping, rollback dan baseline Grafana](monitoring/README.md)
 
 ## Mode Family dengan dua zona
 

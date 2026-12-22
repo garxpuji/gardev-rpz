@@ -1,0 +1,13 @@
+[Unit]
+Description=GarDev standby resolver for Base maintenance
+After=named.service
+
+[Service]
+ExecStart=/bin/bash /usr/local/lib/gardev-rpz/bridge.sh
+ExecStopPost=/bin/bash /usr/local/lib/gardev-rpz/route.sh direct
+ExecStopPost=/usr/bin/rm -f /var/cache/bind/gardev-sidecar/named.conf
+StandardOutput=truncate:/run/gardev-sidecar.log
+StandardError=inherit
+UMask=0077
+MemoryMax=12G
+TimeoutStopSec=45

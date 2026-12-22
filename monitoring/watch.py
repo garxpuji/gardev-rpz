@@ -32,17 +32,43 @@ def atomic(path, text):
     tmp.chmod(0o644)
     tmp.replace(path)
 
+def indicator(cat):
+    # Only final Threats members outside Base qualify, including local allowlist filtering.
+    with (ROOT/'base.names').open('rb') as a, (ROOT/'threats.names').open('rb') as b, \
+         mmap.mmap(a.fileno(),0,access=mmap.ACCESS_READ) as base, \
+         mmap.mmap(b.fileno(),0,access=mmap.ACCESS_READ) as threats, \
+         (ROOT/('category-'+cat+'.txt')).open('rb') as stream:
+        for row in stream:
+            key=row.strip()
+            if re.fullmatch(rb'[a-z0-9][a-z0-9.-]+',key) and contains(threats,key) and not contains(base,key):
+                return key.decode()
+    raise ValueError('No exclusive indicator for '+cat)
+
+def jobs():
+    return [('normal','bri.co.id','A',None),('wildcard','probe.bet365.com','CNAME',TARGET),
+            ('safesearch','google.com','CNAME','forcesafesearch.google.com.'),
+            ('malware',indicator('malware'),'CNAME',TARGET),('phishing',indicator('phishing'),'CNAME',TARGET),
+            ('hospital','rsup-drsitanala.go.id','A',None)]
+
 def probe(job):
     label,name,kind,expected,tcp = job
     t = time.monotonic()
+    raw=''
     try:
         p = subprocess.run(['dig','@127.0.0.1','-p',PORT,name,kind,'+tcp' if tcp else '+notcp',
                  '+tries=1','+time=2','+noall','+answer','+comments'],capture_output=True,text=True,timeout=4)
+        raw=p.stdout+p.stderr
         answers = [l.split() for l in p.stdout.splitlines() if l.startswith(name+'.')]
         valid = any(len(l)>=5 and l[3]==kind and (not expected or l[4]==expected) for l in answers)
         result = 'timeout' if 'timed out' in p.stdout+p.stderr else 'servfail' if 'status: SERVFAIL' in p.stdout else 'ok' if not p.returncode and 'status: NOERROR' in p.stdout and valid else 'wrong'
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
+        raw=(exc.stdout or b'').decode(errors='replace')+(exc.stderr or b'').decode(errors='replace')
         result='timeout'
+    if result!='ok':
+        import tempfile
+        DB.mkdir(mode=0o700,parents=True,exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w',prefix='failure-',dir=DB,delete=False) as f:
+            f.write(json.dumps([time.time(),PORT,job,result])+'\n'+raw[:16384])
     return label,'tcp' if tcp else 'udp',result,round(time.monotonic()-t,4)
 
 def main():
@@ -50,6 +76,8 @@ def main():
     state = json.loads((ROOT/'split.json').read_text())
     DB.mkdir(parents=True,exist_ok=True)
     OUT.mkdir(parents=True,exist_ok=True)
+    for path in sorted(DB.glob('failure-*'),key=lambda p:p.stat().st_mtime,reverse=True)[100:]:
+        path.unlink(missing_ok=True)
     cache = DB/'watch.json'
     prev = json.loads(cache.read_text()) if cache.exists() else {}
     data = []
@@ -74,6 +102,7 @@ def main():
         zbx[zone+'_age']=max(0,now-z['fetched'])
         zbx[zone+'_release']=z['release']
         zbx[zone+'_ok']=z['success']
+        if zone=='base' and (ROOT/'.guard-failed').exists(): zbx['base_ok']=0
         zbx[zone+'_hash']=int(z['hash'][:12],16)
         if PORT=='53':
             status=subprocess.check_output(['rndc','zonestatus','gardev-rpz' if zone=='base' else 'gardev-threats'],text=True,timeout=5)
@@ -102,17 +131,10 @@ def main():
         for cat in cats+['other']:
             metric('policy_rewrites_total',counts[zone+':'+cat],'{zone="%s",category="%s"}'%(zone,cat))
     metric('journal_partial',int(truncated or len(lines)>20000))
-    # A phishing-only hit prevents Base overlap from hiding a missing Threats zone.
-    phish=next((line.strip().decode() for line in iter(indexes['phishing'].readline,b'')
-                if line.strip() and not any(contains(indexes[c],line.strip()) for c in POLICY['base'])),None)
-    if not phish: raise ValueError('No phishing candidate')
-    jobs=[('normal','bri.co.id','A',None),('wildcard','probe.bet365.com','CNAME',TARGET),
-          ('safesearch','google.com','CNAME','forcesafesearch.google.com.'),
-          ('malware','chz.chengnb.xyz','CNAME',TARGET),('phishing',phish,'CNAME',TARGET),
-          ('hospital','rsup-drsitanala.go.id','A',None)]
+    checks=jobs()
     fails=collections.Counter()
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        for label,proto,result,duration in pool.map(probe,[(*job,t) for job in jobs for t in [False,True]]):
+        for label,proto,result,duration in pool.map(probe,[(*job,t) for job in checks for t in [False,True]]):
             labels='{check="%s",transport="%s"}'%(label,proto)
             metric('probe_success',int(result=='ok'),labels)
             metric('probe_seconds',duration,labels)
