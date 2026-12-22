@@ -1,0 +1,14 @@
+[Unit]
+Description=GarDev RPZ Threats (malware, phishing and cryptomining)
+After=network-online.target named.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gardev-rpz threats
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=25min
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6

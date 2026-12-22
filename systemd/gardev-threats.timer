@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh GarDev Threats every 30 minutes
+[Timer]
+OnCalendar=*-*-* *:15,45:00 UTC
+AccuracySec=1s
+Persistent=true
+[Install]
+WantedBy=timers.target

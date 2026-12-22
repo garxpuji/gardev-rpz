@@ -6,6 +6,7 @@ for file in install.sh uninstall.sh bin/gardev-rpz test/check.sh; do bash -n "$f
 node test/policy.cjs
 node test/feed.cjs
 node test/quality.cjs
+bash test/split.sh
 node test/supplement.cjs
 named-checkconf examples/zone.conf
 

@@ -1,7 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-if [[ "${1:-}" == "status" ]]; then
-  exec /usr/bin/node /usr/local/lib/gardev-rpz/sync.cjs "$@"
+root=/etc/bind/gardev-rpz
+lib=/usr/local/lib/gardev-rpz
+if [[ -s "$root/split.json" ]]; then
+  case "${1:-update}" in
+    update|base) set -- update base ;;
+    threats) set -- update threats ;;
+    status) set -- status ;;
+    *) echo 'Split Family accepts base, threats, status' >&2; exit 2 ;;
+  esac
+  exec flock -w 600 "$root/sync.lock" /usr/bin/node "$lib/split.cjs" "$@"
 fi
-exec flock -n /etc/bind/gardev-rpz/sync.lock /usr/bin/node /usr/local/lib/gardev-rpz/sync.cjs "$@"
+if [[ "${1:-}" == "status" ]]; then
+  exec /usr/bin/node "$lib/sync.cjs" "$@"
+fi
+exec flock -n "$root/sync.lock" /usr/bin/node "$lib/sync.cjs" "$@"

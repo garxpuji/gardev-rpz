@@ -16,7 +16,7 @@ if [[ "${1:-}" == "--upgrade" ]]; then
   install -d -m 755 "$lib" "$lib/config" "$lib/lib" /usr/local/sbin /etc/systemd/system
   install -m 644 lib/*.cjs "$lib/lib/"
   install -m 644 config/feeds.json config/profiles.json "$lib/config/"
-  install -m 644 sync.cjs "$lib/"
+  install -m 644 split.cjs sync.cjs "$lib/"
   install -m 755 bin/gardev-rpz /usr/local/sbin/gardev-rpz
   install -m 644 systemd/gardev-rpz.* /etc/systemd/system/
   systemctl daemon-reload
@@ -50,7 +50,7 @@ fi
 install -d -m 755 "$d" "$lib" "$lib/config" "$lib/lib" /usr/local/sbin /etc/systemd/system
 install -m 644 lib/*.cjs "$lib/lib/"
 install -m 644 config/feeds.json config/profiles.json "$lib/config/"
-install -m 644 sync.cjs "$lib/"
+install -m 644 split.cjs sync.cjs "$lib/"
 install -m 644 examples/zone.conf "$d/"
 install -m 755 bin/gardev-rpz /usr/local/sbin/gardev-rpz
 [[ -e $d/allow.txt ]] || printf '# Local domain exceptions (one ASCII domain per line)\n' > "$d/allow.txt"
