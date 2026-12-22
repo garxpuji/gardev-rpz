@@ -5,6 +5,10 @@ dir=$(mktemp -d)
 trap 'rm -rf -- "$dir"' EXIT
 cp -r config lib build.cjs "$dir/"
 cd "$dir"
+node build.cjs --fixture --base
+node -e "let s=require('./dist/statistics.json');if(s.channel!=='base'||s.normalControls<500||s.categories.phishing||!s.categories.trustpositif)throw Error('Wrong Base channel')"
+mv dist base-dist
+mv work base-work
 node build.cjs --fixture --threats
 node -e "let s=require('./dist/statistics.json'); if(s.channel!=='threats'||s.health!=='fresh'||s.normalControls<500||Object.keys(s.categories).length!==3||s.categories.trustpositif)throw Error('Wrong channel')"
 printf 'blocked.example\n' > sample

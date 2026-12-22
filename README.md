@@ -1,4 +1,16 @@
-# Gardev RPZ v2.3.1
+# Gardev RPZ v2.5.0
+
+## Mode Family dengan dua zona
+
+Base (gardev-rpz) mengelola TrustPositif, adult, gambling dan blokir manual. Threats (gardev-threats) mengelola malware, phishing dan cryptomining. Urutan kebijakan adalah whitelist, SafeSearch, Base lalu Threats. Kedua zona memakai target yang sama. Pengecualian klinis hanya berlaku di Base. Entri keamanan di Threats tetap efektif. Metrik total mengurangi irisan kedua daftar.
+
+Workflow base.yml menghasilkan aset setiap enam jam dan threats.yml setiap 30 menit. Keduanya menerbitkan prerelease terpisah. Workflow update.yml tetap melayani klien lama. Jadwal GitHub Actions dapat terlambat. Klien memeriksa umur dan checksum, menolak kemunduran rilis serta mempertahankan zona aktif jika validasi gagal. Indikator manual ditinjau tiap build, diperingatkan 14 hari sebelum batas waktu dan dikeluarkan dari suplemen saat kedaluwarsa. Sumber lain tetap berlaku.
+
+Pada mesin yang sudah dimigrasi, gunakan gardev-rpz status, gardev-rpz base atau gardev-rpz threats. Timer memakai lock yang sama. Bila isi tidak berubah, serial BIND tetap. Metrik gardev_rpz_zone_count, gardev_rpz_zone_fetched, gardev_rpz_zone_reload_seconds, gardev_rpz_zone_changed dan gardev_rpz_zone_success memiliki label zone base atau threats. Periksa usia data dengan time() - gardev_rpz_zone_fetched. Lihat split.json untuk review institusi serta hash tiap zona.
+
+Instalasi standar di bawah tetap memakai satu zona. Migrasi dua zona memerlukan penyiapan kedua file raw di direktori staging, penambahan examples/threats.conf dan kebijakan kedua dengan min-update-interval 5, uji reconfig dengan resolver pendamping, lalu aktivasi timer gardev-threats. Jangan menjalankan rollback satu zona pada instalasi split. Pulihkan konfigurasi, data dan klien bersama dari backup pra-migrasi apabila perlu.
+
+## Mode kompatibilitas satu zona
 
 Generator otomatis dan klien **DNS Response Policy Zone (RPZ) BIND9** untuk Debian 13 / Ubuntu. Menggabungkan **10 kategori** dan **8 profil** siap pakai dengan pembaruan otomatis tiap **6 jam** via GitHub Actions, kompilasi zona biner cepat (`masterfile-format raw`), dukungan redirect *laman labuh* (block page ISP), integrasi metrik Prometheus, dan fitur *rollback* instan.
 
