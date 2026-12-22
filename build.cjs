@@ -159,7 +159,7 @@ async function main() {
   }
   for (const [k, feed] of Object.entries(feeds)) await category(k, feed, tlds)
 
-  if (!fixture) require('./report.cjs')(stats.categories)
+  require('./lib/report.cjs')(stats.categories)
   const allowList = [...allow].sort().map(x => x + '\n').join('')
   const blockList = [...block].sort().map(x => x + '\n').join('')
   fs.writeFileSync('block', blockList)
@@ -198,8 +198,8 @@ async function main() {
         for (const k of group) fs.linkSync('group-' + k, k + '.txt')
         const policy = assess(group, allow, block, '.')
         rm(...group.map(k => k + '.txt'))
-        if (!fixture) {
-          const normal = require('./registry.cjs').normal
+        {
+          const normal = require('./lib/registry.cjs').normal
           if (new Set(normal).size < 500) throw Error('Regression sample too small')
           fs.writeFileSync('controls', normal.join('\n') + '\n')
           run('bash', ['-c', 'grep -Fxf controls "$@" && exit 2; test $? = 1', 'controls', ...files])
@@ -241,6 +241,7 @@ async function main() {
   for (const k of stats.staleCategories) {
     if (!reusable(stats.categories[k])) throw Error('Expired fallback: ' + k)
   }
+  if (!fixture && old.release !== stats.release && stats.health !== 'fresh') throw Error('Incomplete upgrade, keeping previous release')
   save(dir + 'statistics.json', stats)
   fs.writeFileSync(dir + 'SHA256SUMS', fs.readdirSync(dir).sort().map(f => digest(dir + f) + '  ' + f + '\n').join(''))
 }
