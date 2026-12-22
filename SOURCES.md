@@ -21,6 +21,13 @@ This project is an independent aggregator and tooling suite. It is not affiliate
 | `doh-bypass` | **HaGeZi Encrypted DNS Bypass** — [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-onlydomains.txt` | Public DoH / DoT / DoQ resolver endpoints to prevent DNS policy bypass |
 | TLD Validation | **IANA Root Zone Database** — [iana.org](https://www.iana.org/domains/root/db) | `https://data.iana.org/TLD/tlds-alpha-by-domain.txt` | Authoritative list of valid Top-Level Domains |
 
+## Optional exact-name feeds (2.3.1)
+
+- Malware: [ShadowWhisperer Malware](https://github.com/ShadowWhisperer/BlockLists), Unlicense.
+- Phishing: [PhishDestroy Primary Live](https://github.com/phishdestroy/destroylist), MIT. DNS activity does not prove a domain is currently malicious.
+- Phishing and scam: [DurableNapkin Scam Blocklist](https://github.com/durablenapkin/scamblocklist), MIT.
+- Exclusion checks use [Tranco](https://tranco-list.eu/) and the [Public Suffix List](https://publicsuffix.org/list/) at build time. Raw exclusion lists are not distributed. MIT notices accompany the release.
+
 ## Licensing & Redistribution Notice
 
 The MIT License in [LICENSE](LICENSE) applies **only to the Gardev RPZ source code, scripts, and configuration templates**. Third-party domain lists remain subject to their respective upstream licenses, terms of use, attribution requirements, and commercial/non-commercial conditions. Before enabling public redistribution (`RPZ_MODE=publish`), review each upstream project's current terms and adjust `config/feeds.json` and `config/profiles.json` if needed. Never commit private ISP ACLs, credentials, or authenticated feeds to a public repository.

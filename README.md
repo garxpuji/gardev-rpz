@@ -1,4 +1,4 @@
-# Gardev RPZ v2.3
+# Gardev RPZ v2.3.1
 
 Generator otomatis dan klien **DNS Response Policy Zone (RPZ) BIND9** untuk Debian 13 / Ubuntu. Menggabungkan **10 kategori** dan **8 profil** siap pakai dengan pembaruan otomatis tiap **6 jam** via GitHub Actions, kompilasi zona biner cepat (`masterfile-format raw`), dukungan redirect *laman labuh* (block page ISP), integrasi metrik Prometheus, dan fitur *rollback* instan.
 
@@ -27,6 +27,10 @@ Seluruh data daftar domain pada **Gardev RPZ** diolah, dinormalisasi ke format A
 > **Catatan Atribusi:** Lisensi MIT pada repositori ini mencakup perangkat lunak generator & skrip klien **Gardev RPZ**, sedangkan masing-masing daftar domain pihak ketiga tetap tunduk pada ketentuan lisensi dan atribusi sumber asalnya. Lihat [SOURCES.md](SOURCES.md) sebelum mendistribusikan ulang.
 
 ---
+
+## Pembaruan 2.3.1
+
+Generator menambahkan ShadowWhisperer Malware, PhishDestroy Primary Live dan DurableNapkin Scam ke kategori malware dan phishing. Klien 2.3 tetap kompatibel. Python 3 dibutuhkan untuk membaca arsip Tranco pada mesin build. Pemeriksaan tambahan mengecualikan nama persis Tranco Top 1 juta dan varian www, public suffix, institusi Indonesia serta beberapa zona sensitif. Aturan sumber utama tetap berlaku. Jika filter gagal, semua tambahan dilewati. Bila satu sumber tambahan tidak valid, hanya sumber itu yang dilewati. Lihat supplements, primaryTotal, skippedSupplements dan exclusions di statistics.json. Jumlah added per sumber dihitung terhadap kategori saat digabung, sebelum deduplikasi antar kategori.
 
 ## Pembaruan 2.3
 

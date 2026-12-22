@@ -4,10 +4,12 @@ const { domain, guard, select, token } = require('./lib/policy.cjs')
 const { run, download, extractFeed, digest, json, save, gzip, unpack, rm, count, sort, rules, scan, zone } = require('./lib/io.cjs')
 const feeds = require('./config/feeds.json'), profiles = require('./config/profiles.json')
 const { validateBody, retryContent, reusable } = require('./lib/feed.cjs')
+const { prepare, augment } = require('./lib/supplement.cjs')
+let exclusions
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.3', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.3.1', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {
@@ -72,13 +74,13 @@ async function category(k, feed, tlds) {
         const n = count(name)
         console.log(k, origin, 'unique', n, 'rejected', rejected)
         const prior = before?.sources?.find(x => x.url === url)
-        const baseline = k === 'phishing' ? before?.total : prior?.total
+        const baseline = k === 'phishing' ? (before?.primaryTotal ?? before?.total) : prior?.total
         guard(n, urls.length === 1 ? min : 1, baseline, minRatio, maxRatio)
         meta.sources.push({ url, total: n, rejected })
       }
       sort(files, 'names')
       const sameOrigin = before && !before.stale && before.origin === origin
-      guard(count('names'), min, sameOrigin ? before.total : null, minRatio, maxRatio)
+      guard(count('names'), min, sameOrigin ? (before.primaryTotal ?? before.total) : null, minRatio, maxRatio)
     } finally {
       rm('dl', 'raw', 'parsed', ...files)
     }
@@ -104,6 +106,7 @@ async function category(k, feed, tlds) {
   }
 
   try {
+    if (feed.supplements && !fixture && !meta.stale) augment(feed, meta, before, tlds, exclusions)
     meta.total = count('names')
     Object.assign(meta, delta('names', prev))
     meta.unchangedSince = meta.added === 0 && meta.removed === 0
@@ -141,6 +144,17 @@ async function main() {
   fs.symlinkSync(root + '/dist', 'dist', 'dir')
   if (fs.existsSync(root + '/previous')) fs.symlinkSync(root + '/previous', 'previous', 'dir')
 
+  if (!fixture) {
+    try {
+      exclusions = prepare()
+      stats.exclusions = { tranco: digest('rank'), publicSuffix: digest('suffix') }
+    } catch (err) {
+      console.warn('::warning::Supplement filters unavailable: ' + err.message.slice(0,120))
+    } finally { rm('rank.zip', 'rank', 'suffix') }
+    const notices = fs.readdirSync(root + '/upstream-licenses').sort().map(name =>
+      name + '\n' + fs.readFileSync(root + '/upstream-licenses/' + name, 'utf8'))
+    fs.writeFileSync(dir + 'THIRD-PARTY-NOTICES.txt', notices.join('\n\n'))
+  }
   for (const [k, feed] of Object.entries(feeds)) await category(k, feed, tlds)
 
   const allowList = [...allow].sort().map(x => x + '\n').join('')
@@ -211,7 +225,9 @@ async function main() {
     if (now - meta.unchangedSince >= 86400)
       console.warn('::warning::' + k + ' content unchanged for at least 24h. Check upstream freshness.')
   }
-  stats.health = stats.staleCategories.length ? 'degraded' : 'fresh'
+  stats.skippedSupplements = Object.values(stats.categories).flatMap(c =>
+    (c.supplements || []).filter(x => x.skipped).map(x => x.url))
+  stats.health = stats.staleCategories.length || stats.skippedSupplements.length ? 'degraded' : 'fresh'
   for (const k of stats.staleCategories) {
     if (!reusable(stats.categories[k])) throw Error('Expired fallback: ' + k)
   }
