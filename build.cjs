@@ -6,10 +6,11 @@ const feeds = require('./config/feeds.json'), profiles = require('./config/profi
 const { validateBody, retryContent, reusable } = require('./lib/feed.cjs')
 const { prepare, augment } = require('./lib/supplement.cjs')
 let exclusions
+const fast = process.argv.includes('--threats')
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.4.0', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.5.0', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {
@@ -157,7 +158,14 @@ async function main() {
       name + '\n' + fs.readFileSync(root + '/upstream-licenses/' + name, 'utf8'))
     fs.writeFileSync(dir + 'THIRD-PARTY-NOTICES.txt', notices.join('\n\n'))
   }
-  for (const [k, feed] of Object.entries(feeds)) await category(k, feed, tlds)
+  if (fast && !fixture) {
+    if (!reusable(old.categories?.trustpositif)) throw Error('Missing current OJK baseline')
+    fs.renameSync(previous('trustpositif'), 'trust-current')
+  }
+  stats.channel = fast ? 'threats' : 'full'
+  for (const [k, feed] of Object.entries(feeds)) {
+    if (!fast || profiles.security.includes(k)) await category(k, feed, tlds)
+  }
 
   require('./lib/report.cjs')(stats.categories)
   const allowList = [...allow].sort().map(x => x + '\n').join('')
@@ -167,6 +175,7 @@ async function main() {
   fs.writeFileSync(dir + 'block.txt', '# Gardev RPZ public blocklist\n' + blockList)
 
   for (const [name, list] of Object.entries(profiles)) {
+    if (fast && name !== 'security') continue
     if (!token.test(name) || Object.hasOwn(feeds, name)) throw Error('Invalid profile name: ' + name)
     const group = select(list, feeds)
     const id = name === 'ultimate' ? 'combined' : name
@@ -192,7 +201,7 @@ async function main() {
         unpack(dir + k + '.txt.gz', gfile)
         files.push(gfile)
       }
-      if (name === 'family') {
+      if (fast || name === 'family') {
         // Check individual sources before merging loses provenance.
         const { assess } = require('./lib/quality.cjs')
         for (const k of group) fs.linkSync('group-' + k, k + '.txt')
@@ -241,7 +250,7 @@ async function main() {
   for (const k of stats.staleCategories) {
     if (!reusable(stats.categories[k])) throw Error('Expired fallback: ' + k)
   }
-  if (!fixture && old.release !== stats.release && stats.health !== 'fresh') throw Error('Incomplete upgrade, keeping previous release')
+  if (!fixture && (fast || old.release !== stats.release) && stats.health !== 'fresh') throw Error('Incomplete upgrade, keeping previous release')
   save(dir + 'statistics.json', stats)
   fs.writeFileSync(dir + 'SHA256SUMS', fs.readdirSync(dir).sort().map(f => digest(dir + f) + '  ' + f + '\n').join(''))
 }

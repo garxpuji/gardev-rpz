@@ -1,0 +1,35 @@
+name: Build Threats
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '4,34 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: gardev-threats
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref_name == github.event.repository.default_branch && vars.RPZ_MODE == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ALLOW_MIRROR: ${{ vars.ALLOW_MIRROR }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y bind9-utils
+      - name: Build security snapshot
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --json tagName -q .tagName)
+          gh release download "$tag" -D previous -p statistics.json -p trustpositif.txt.gz -p malware.txt.gz -p phishing.txt.gz -p cryptomining.txt.gz
+          node build.cjs --threats
+          (cd dist && sha256sum -c SHA256SUMS)
+          jq -e '.channel=="threats" and .health=="fresh" and .normalControls>=500 and .familyAudit.criticalMatches==0' dist/statistics.json
+          tag="security-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "GarDev Threats $GITHUB_RUN_ID" --notes-file SOURCES.md dist/{SHA256SUMS,statistics.json,allow.txt,block.txt,THIRD-PARTY-NOTICES.txt,malware.txt.gz,phishing.txt.gz,cryptomining.txt.gz}
+          gh release list --limit 80 --json tagName,isPrerelease | jq -r '[.[]|select(.isPrerelease and (.tagName|test("^security-[0-9]+-[0-9]+$")))] | .[12:][].tagName' |
+            while read -r old; do gh release delete "$old" -y --cleanup-tag; done
