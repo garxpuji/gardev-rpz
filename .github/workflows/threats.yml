@@ -31,5 +31,5 @@ jobs:
           jq -e '.channel=="threats" and .health=="fresh" and .normalControls>=500 and .familyAudit.criticalMatches==0' dist/statistics.json
           tag="security-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "GarDev Threats $GITHUB_RUN_ID" --notes-file SOURCES.md dist/{SHA256SUMS,statistics.json,allow.txt,block.txt,THIRD-PARTY-NOTICES.txt,malware.txt.gz,phishing.txt.gz,cryptomining.txt.gz}
-          gh release list --limit 80 --json tagName,isPrerelease | jq -r '[.[]|select(.isPrerelease and (.tagName|test("^security-[0-9]+-[0-9]+$")))] | .[12:][].tagName' |
+          gh release list --limit 80 --json tagName,isPrerelease,publishedAt | jq -r '[.[]|select(.isPrerelease and (.tagName|test("^security-[0-9]+-[0-9]+$")) )] | sort_by(.publishedAt) | reverse | .[12:][].tagName' |
             while read -r old; do gh release delete "$old" -y --cleanup-tag; done

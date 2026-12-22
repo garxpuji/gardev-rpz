@@ -1,0 +1,196 @@
+'use strict'
+// Family/raw only. Caller holds sync.lock for the whole transaction.
+const fs = require('node:fs')
+const {run, download, digest, json, save, unpack, rm, count, sort, rules, scan, zone} = require('./lib/io.cjs')
+const {guard, targetName} = require('./lib/policy.cjs')
+const {assess} = require('./lib/quality.cjs')
+const {normal} = require('./lib/registry.cjs')
+const feeds = require('./config/feeds.json')
+const zones = {
+  base: ['gardev-rpz', 'rpz.zone', ['trustpositif','adult','gambling']],
+  threats: ['gardev-threats','threats.zone',['malware','phishing','cryptomining']]
+}
+const root = process.env.GARDEV_ROOT || '/etc/bind/gardev-rpz'
+const cfg = json(root+'/local.json')
+const mode = process.argv[2]
+const now = () => Math.floor(Date.now()/1000)
+const read = file => fs.existsSync(file) ? json(file) : {}
+const state = () => read(root+'/split.json')
+const put = (file,x) => { save(file+'.new',x); fs.renameSync(file+'.new',file) }
+const wait = ms => new Promise(resolve=>setTimeout(resolve,ms))
+function serial(name) {
+  const value = run('rndc',['zonestatus',name]).match(/^\s*serial:\s*(\d+)/m)
+  if (!value) throw Error('Missing active serial '+name)
+  return Number(value[1])
+}
+async function reload(name,expected) {
+  const start = now()-1
+  run('rndc',['reload',name])
+  for (let i=0;i<150;i++) {
+    await wait(2000)
+    if (serial(name)!==expected) continue
+    const log=run('journalctl',['-u','named.service','--since','@'+start,'-o','cat','--no-pager','-g','^(zone '+name+'/IN: loaded serial |rpz: '+name+': reload done:)'])
+    const at=log.lastIndexOf('zone '+name+'/IN: loaded serial '+expected+'\n')
+    if (at>=0 && log.slice(at).includes('rpz: '+name+': reload done: success')) return
+  }
+  throw Error('RPZ index timeout '+name)
+}
+function metrics(s) {
+  if (!cfg.metricsFile || !s.base || !s.threats) return
+  const out=[]
+  for (const k of Object.keys(zones)) {
+    const z=s[k]
+    for (const field of ['count','serial','release','checked','reloadSeconds','success','changed','fetched','applied'])
+      out.push('gardev_rpz_zone_'+field.replace('reloadSeconds','reload_seconds')+'{zone="'+k+'"} '+z[field])
+    for (const [cat,info] of Object.entries(z.freshness)) {
+      out.push('gardev_rpz_category_fetched_timestamp_seconds{category="'+cat+'"} '+info.fetched,
+        'gardev_rpz_category_unchanged_since_seconds{category="'+cat+'"} '+info.unchangedSince)
+    }
+  }
+  const summary={
+    sync_success:Math.min(s.base.success,s.threats.success),last_sync_timestamp_seconds:Math.max(s.base.checked,s.threats.checked),
+    release_serial:s.base.release,'domains_total{profile="family"}':s.count,selective_wildcards:s.base.selective.length,
+    critical_matches:0,review_candidates:s.review.length,scoped_exceptions:s.base.exceptions.length,
+    reload_seconds:s[s.last].reloadSeconds
+  }
+  for (const [k,v] of Object.entries(summary)) out.push('gardev_rpz_'+k+' '+v)
+  fs.writeFileSync(cfg.metricsFile+'.new',out.join('\n')+'\n',{mode:0o644})
+  fs.renameSync(cfg.metricsFile+'.new',cfg.metricsFile)
+}
+function publish(s) {
+  const entries=new Map()
+  for(const r of [...s.base.review,...s.threats.review]) {
+    if(!entries.has(r.name)) entries.set(r.name,{...r,sources:[]})
+    entries.get(r.name).sources.push(...r.sources)
+  }
+  s.review=[...entries.values()].sort((a,b)=>a.name.localeCompare(b.name))
+  s.hash=require('node:crypto').createHash('sha256').update(s.base.hash+s.threats.hash).digest('hex')
+  put(root+'/split.json',s)
+  put(root+'/state.json',{...s,release:s.base.release,exceptions:s.base.exceptions,selective:s.base.selective,format:'raw',checked:now()})
+  metrics(s)
+}
+function source(k) {
+  const repo=cfg.repository
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw Error('Bad repository')
+  const releases='https://github.com/'+repo+'/releases/'
+  if(k==='base')return releases+'latest/download/'
+  download('https://api.github.com/repos/'+repo+'/releases?per_page=40','index',6000000,30)
+  const tag=json('index').sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).find(r=>r.prerelease && !r.draft && /^security-\d+-\d+$/.test(r.tag_name))
+  if(!tag) throw Error('No Threats release')
+  return releases+'download/'+tag.tag_name+'/'
+}
+async function update(k,init) {
+  const [name,file,cats]=zones[k], dst=root+'/'+file
+  const s=state(), old=s[k]
+  if (init ? old || fs.existsSync(dst) : !old || !fs.existsSync(dst)) throw Error('Unexpected zone state')
+  if (!init && serial(name)!==old.serial) throw Error('Active zone drift')
+  const base=process.env.GARDEV_BASE_URL || source(k)
+  function get(n,max=150000000) {
+    if(base.startsWith('file://')) fs.copyFileSync(new URL(n,base),n)
+    else download(base+n,n,max)
+    if(n!=='SHA256SUMS' && digest(n)!==sums.get(n)) throw Error('Checksum '+n)
+  }
+  get('SHA256SUMS',200000)
+  const sums=new Map(fs.readFileSync('SHA256SUMS','utf8').trim().split('\n').map(l=>l.trim().split(/\s+/).reverse()))
+  get('statistics.json',1000000)
+  const stats=json('statistics.json'), maxAge=k==='base'?86400:7200
+  if(stats.version!==2 || stats.channel!==(k==='base'?'full':'threats') || stats.health!=='fresh' ||
+     !(stats.normalControls>=500) || stats.familyAudit.criticalMatches!==0 || !Number.isSafeInteger(stats.serial) ||
+     stats.serial<(old?.release||0) || stats.serial>now()+300 || now()-stats.serial>maxAge) throw Error('Rejected snapshot '+k)
+  const target=targetName(cfg.target)
+  const inputs=[digest('SHA256SUMS'),target,...['allow.txt','block.txt'].map(f=>digest(root+'/'+f)),digest(__filename),digest(require.resolve('./lib/registry.cjs'))].join(':')
+  if(old && old.inputs===inputs && now()-old.fetched<=maxAge && digest(dst)===old.zone && digest(root+'/'+k+'.names')===old.namesHash) {
+    Object.assign(old,{checked:now(),success:1,changed:0})
+    s.last=k
+    publish(s)
+    console.log(k,'unchanged',old.release)
+    return
+  }
+  const freshness={}
+  for(const cat of cats) {
+    const m=stats.categories[cat]
+    if(!Number.isSafeInteger(m.fetched)||m.stale||now()-m.fetched>maxAge||m.fetched>now()+300)throw Error('Stale '+cat)
+    const path=cat+'.txt'
+    get(path+'.gz')
+    if(digest(path+'.gz')!==m.sha256)throw Error('Category hash '+cat)
+    unpack(path+'.gz',path)
+    const n=count(path)
+    if(n!==m.total)throw Error('Count mismatch')
+    guard(n,feeds[cat].min,old?.freshness[cat].total,feeds[cat].minRatio,feeds[cat].maxRatio)
+    freshness[cat]={total:n,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
+  }
+  for(const f of ['allow.txt','block.txt'])get(f,5000000)
+  const allow=rules('allow.txt'),block=rules('block.txt')
+  for(const d of rules(root+'/block.txt')){allow.delete(d);block.add(d)}
+  for(const d of rules(root+'/allow.txt'))allow.add(d)
+  const policy=assess(cats,allow,block,target)
+  if(policy.review.some(r=>r.critical))throw Error('Protected service matched')
+  const selective=[...policy.wildcard].sort()
+  for(const d of policy.exceptions)allow.add(d)
+  allow.add(target.replace(/\.$/,''))
+  fs.writeFileSync('extra',k==='base'?[...block].map(d=>d+'\n').join(''):'')
+  sort([...cats.map(c=>c+'.txt'),'extra'],'merged')
+  fs.writeFileSync('allow', [...allow].map(d=>d+'\n').join(''))
+  run('bash',['-ec','grep -Fvx -f allow merged'],'names')
+  fs.writeFileSync('controls',normal.join('\n')+'\n')
+  run('bash',['-c','grep -Fxf controls names && exit 2; test $? = 1'])
+  const n=count('names')
+  guard(n,1,old?.count,0.6,1.65)
+  const hash=require('node:crypto').createHash('sha256').update(digest('names')+target+JSON.stringify(selective)).digest('hex')
+  const changed=!old || hash!==old.hash || digest(dst)!==old.zone
+  const next=changed?Math.max(now(),(old?.serial||0)+1):old.serial
+  const z={...old,inputs,namesHash:digest('names'),hash,serial:next,release:stats.serial,count:n,selective,exceptions:[...policy.exceptions],review:policy.review,
+    freshness,fetched:Math.min(...Object.values(freshness).map(c=>c.fetched)),success:1,changed:+changed,checked:now()}
+  s[k]=z;s.last=k
+  if(changed) {
+    if(await zone('names','raw',next,false,new Set(),{target,format:'raw',selective:policy.wildcard})!==n)throw Error('Compilation mismatch')
+    fs.chmodSync('raw',0o644)
+    z.zone=digest('raw')
+    if(!init) {
+      fs.copyFileSync(dst,root+'/previous-'+k+'.zone')
+      fs.copyFileSync(root+'/split.json',root+'/previous-'+k+'.json')
+    }
+    fs.renameSync('raw',dst)
+    const start=Date.now()
+    if(!init) {
+      try { await reload(name,next) }
+      catch(err) {
+        fs.copyFileSync(root+'/previous-'+k+'.zone','restore')
+        fs.renameSync('restore',dst)
+        await reload(name,old.serial)
+        throw err
+      }
+    }
+    z.reloadSeconds=(Date.now()-start)/1000; z.applied=now()
+  }
+  fs.renameSync('names',root+'/'+k+'.names')
+  if(s.base && s.threats) {
+    const overlap=Number(run('bash',['-o','pipefail','-c','comm -12 "$1" "$2" | wc -l','overlap',root+'/base.names',root+'/threats.names']))
+    s.count=s.base.count+s.threats.count-overlap
+    publish(s)
+  } else put(root+'/split.json',s)
+  console.log(k,n,stats.serial,changed?'updated':'unchanged',z.reloadSeconds)
+}
+async function main() {
+  if(cfg.profile!=='family'||cfg.format!=='raw'||cfg.wildcard||!cfg.qualityPolicy)throw Error('Expected selective Family/raw')
+  if(mode==='status') {
+    const s=state()
+    for(const k of Object.keys(zones))if(serial(zones[k][0])!==s[k].serial)throw Error('Serial drift '+k)
+    console.log(JSON.stringify({count:s.count,hash:s.hash,base:s.base.release,threats:s.threats.release}))
+    return
+  }
+  if(mode==='metrics')return publish(state())
+  const k=process.argv[3]
+  if(!Object.hasOwn(zones,k)||!['init','update'].includes(mode))throw Error('Expected init/update base/threats')
+  const tmp=fs.mkdtempSync(root+'/.split-')
+  process.chdir(tmp)
+  try { await update(k,mode==='init') }
+  catch(e) {
+    if(mode==='update') {
+      const s=state()
+      if(s[k]){s[k].success=0;s[k].checked=now();s.last=k;put(root+'/split.json',s);metrics(s)}
+    }
+    throw e
+  } finally {process.chdir(root);rm(tmp)}
+}
+main().catch(e=>{console.error(e);process.exitCode=1})
