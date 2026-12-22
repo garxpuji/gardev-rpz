@@ -1,0 +1,563 @@
+{
+  "zabbix_export": {
+    "version": "7.0",
+    "template_groups": [
+      {
+        "uuid": "a571c0d144b14fd4a87a9d9b2aa9fcd6",
+        "name": "Templates/Applications"
+      }
+    ],
+    "templates": [
+      {
+        "uuid": "b1acea7980a344d58dc44ac3ebb787cd",
+        "template": "GarDev RPZ 2.6",
+        "name": "GarDev RPZ 2.6",
+        "groups": [
+          {
+            "name": "Templates/Applications"
+          }
+        ],
+        "items": [
+          {
+            "uuid": "a200716bc27542369c61dfc09d6493d5",
+            "name": "GarDev RPZ · snapshot",
+            "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]",
+            "delay": "1m",
+            "history": "1d",
+            "trends": "0",
+            "value_type": "TEXT",
+            "triggers": [
+              {
+                "uuid": "c81a4610ae9e417b8a6cf95d4cd06248",
+                "name": "GarDev RPZ · Telemetry tidak tersedia",
+                "expression": "nodata(/GarDev RPZ 2.6/vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json],5m)=1",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "f50a714a91ea4a97950ad8c85971ff0e",
+            "name": "GarDev RPZ · Monitor tidak menulis data selama 4 menit",
+            "key": "gardev.timestamp",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.timestamp"
+                ]
+              }
+            ],
+            "units": "unixtime",
+            "triggers": [
+              {
+                "uuid": "a86a2b7ff67b4253a451aacdf8682072",
+                "name": "GarDev RPZ · Monitor tidak menulis data selama 4 menit",
+                "expression": "now()-last(/GarDev RPZ 2.6/gardev.timestamp)>240",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "2e6ab48541e04905b77066d89627e1d2",
+            "name": "GarDev RPZ · Probe DNS gagal tiga kali berturut-turut",
+            "key": "gardev.failed",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.failed"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "a5ecd835bf2e4bca89ef26cad3662ff0",
+                "name": "GarDev RPZ · Probe DNS gagal tiga kali berturut-turut",
+                "expression": "min(/GarDev RPZ 2.6/gardev.failed,#3)>0 and count(/GarDev RPZ 2.6/gardev.failed,5m)>=3",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "5b976de6ab984640be267c8e2cae2d29",
+            "name": "GarDev RPZ · SERVFAIL di atas 3 persen selama 5 menit",
+            "key": "gardev.servfail_pct",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "FLOAT",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.servfail_pct"
+                ]
+              }
+            ],
+            "units": "%",
+            "triggers": [
+              {
+                "uuid": "851f42b7e4de4139aac30d880c703872",
+                "name": "GarDev RPZ · SERVFAIL di atas 3 persen selama 5 menit",
+                "expression": "min(/GarDev RPZ 2.6/gardev.servfail_pct,5m)>3 and count(/GarDev RPZ 2.6/gardev.servfail_pct,6m)>=5",
+                "priority": "AVERAGE",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "65947a34f9df4fb6993744d1a3643ead",
+            "name": "GarDev RPZ · Lebih dari 60 timeout upstream per menit",
+            "key": "gardev.timeouts",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.timeouts"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "ce441b1b4ce644279ca5382b6d62d065",
+                "name": "GarDev RPZ · Lebih dari 60 timeout upstream per menit",
+                "expression": "min(/GarDev RPZ 2.6/gardev.timeouts,#3)>60 and count(/GarDev RPZ 2.6/gardev.timeouts,5m)>=3",
+                "priority": "WARNING",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "587ec54f69c1437892d462cf2e5cb01c",
+            "name": "GarDev RPZ · Timeout probe DNS berulang",
+            "key": "gardev.timeout",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.timeout"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "a72fc1ee913d4b55b9370305c518d911",
+                "name": "GarDev RPZ · Timeout probe DNS berulang",
+                "expression": "min(/GarDev RPZ 2.6/gardev.timeout,#2)>0 and count(/GarDev RPZ 2.6/gardev.timeout,4m)>=2",
+                "priority": "AVERAGE",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "660898c4524342aa881a4d6f928979b5",
+            "name": "GarDev RPZ · SERVFAIL probe DNS",
+            "key": "gardev.servfail",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.servfail"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "9128708196af490ba6754da0ed8e1b5c",
+            "name": "GarDev RPZ · Jawaban probe tidak sesuai",
+            "key": "gardev.wrong",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.wrong"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "2211986abbb64d4086b27e621e8fb869",
+            "name": "GarDev RPZ · Serial rilis berbeda atau data pembanding hilang 25 menit",
+            "key": "gardev.drift",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.drift"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "5a55790d11b748c5aa2a62308bf45c17",
+                "name": "GarDev RPZ · Serial rilis berbeda atau data pembanding hilang 25 menit",
+                "expression": "min(/GarDev RPZ 2.6/gardev.drift,25m)>0 and count(/GarDev RPZ 2.6/gardev.drift,26m)>=24",
+                "priority": "AVERAGE",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "5ccda68404244201a152e47a26ca27fe",
+            "name": "GarDev RPZ · Daftar kandidat institusi berubah",
+            "key": "gardev.review_changes",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.review_changes"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "1c6ec265571947c898d87202ca76b9cc",
+                "name": "GarDev RPZ · Daftar kandidat institusi berubah",
+                "expression": "change(/GarDev RPZ 2.6/gardev.review_changes)>0",
+                "priority": "INFO",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "c0dafceadfa84594ae8a1e8acc0a84dc",
+            "name": "GarDev RPZ · base melewati batas usia feed",
+            "key": "gardev.base_age",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.base_age"
+                ]
+              }
+            ],
+            "units": "s",
+            "triggers": [
+              {
+                "uuid": "ad7b0babe8244799879cfa754f689161",
+                "name": "GarDev RPZ · base melewati batas usia feed",
+                "expression": "last(/GarDev RPZ 2.6/gardev.base_age)>32400",
+                "priority": "AVERAGE",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "aa2ca29d09104957b0e07ff7eabac227",
+            "name": "GarDev RPZ · base gagal sinkron atau indeks berbeda",
+            "key": "gardev.base_ok",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.base_ok"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "e3d5355b36dc433d83b3b4ec0b6f1814",
+                "name": "GarDev RPZ · base gagal sinkron atau indeks berbeda",
+                "expression": "max(/GarDev RPZ 2.6/gardev.base_ok,#2)=0 and count(/GarDev RPZ 2.6/gardev.base_ok,4m)>=2",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "4b231cc6138d470598578c3fe86a226e",
+            "name": "GarDev RPZ · base serial rilis",
+            "key": "gardev.base_release",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.base_release"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "fd9503f6c1f140c397810606f597b931",
+            "name": "GarDev RPZ · base hash kebijakan",
+            "key": "gardev.base_hash",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.base_hash"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "c3af98b9803646baa99fa079ebfb6ecc",
+            "name": "GarDev RPZ · threats melewati batas usia feed",
+            "key": "gardev.threats_age",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.threats_age"
+                ]
+              }
+            ],
+            "units": "s",
+            "triggers": [
+              {
+                "uuid": "875b3bb4e9ef4298954d1732edae34fc",
+                "name": "GarDev RPZ · threats melewati batas usia feed",
+                "expression": "last(/GarDev RPZ 2.6/gardev.threats_age)>4500",
+                "priority": "AVERAGE",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "2e52db43140042ffbc93081d7ff6babf",
+            "name": "GarDev RPZ · threats gagal sinkron atau indeks berbeda",
+            "key": "gardev.threats_ok",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.threats_ok"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "2f9a9a50ea134ac181d535b82615dd18",
+                "name": "GarDev RPZ · threats gagal sinkron atau indeks berbeda",
+                "expression": "max(/GarDev RPZ 2.6/gardev.threats_ok,#2)=0 and count(/GarDev RPZ 2.6/gardev.threats_ok,4m)>=2",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "96d617822714462faef9c5b623fa0d57",
+            "name": "GarDev RPZ · threats serial rilis",
+            "key": "gardev.threats_release",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.threats_release"
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "67a1c4ba2b80489399f366fec39a0afa",
+            "name": "GarDev RPZ · threats hash kebijakan",
+            "key": "gardev.threats_hash",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.threats_hash"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

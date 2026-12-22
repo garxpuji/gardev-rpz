@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Local DNS probes and aggregate-only telemetry. No queried names leave the node."""
+import collections, concurrent.futures, json, mmap, os, re, subprocess, time
+from pathlib import Path
+from urllib.request import urlopen
+
+ROOT = Path(os.getenv('GARDEV_ROOT', '/etc/bind/gardev-rpz'))
+OUT = Path(os.getenv('GARDEV_OUT', '/var/lib/prometheus/node-exporter'))
+DB = Path(os.getenv('GARDEV_DB', '/var/lib/gardev-watch'))
+PORT = os.getenv('GARDEV_PORT', '53')
+POLICY = {'base': ['adult','gambling','trustpositif'], 'threats':['phishing','malware','cryptomining']}
+NAMES = {'gardev-rpz':'base','gardev-threats':'threats'}
+MATCH = re.compile(r'rpz QNAME Local-Data rewrite ([a-z0-9_.-]+)/[^ ]+ via [^ ]+\.(gardev-rpz|gardev-threats)\.?$',re.I)
+TARGET = 'lamanlabuh.resolver.net.id.'
+
+def contains(data, key):
+    low, high = 0, len(data)
+    while low < high:
+        mid = (low+high)//2
+        start = data.rfind(b'\n',low,mid)+1 or low
+        end = data.find(b'\n',start)
+        if end < 0: end = len(data)
+        value = data[start:end]
+        if value == key: return True
+        if value < key: low = end+1
+        else: high = start
+    return False
+
+def atomic(path, text):
+    tmp = path.with_suffix('.pending')
+    tmp.write_text(text)
+    tmp.chmod(0o644)
+    tmp.replace(path)
+
+def probe(job):
+    label,name,kind,expected,tcp = job
+    t = time.monotonic()
+    try:
+        p = subprocess.run(['dig','@127.0.0.1','-p',PORT,name,kind,'+tcp' if tcp else '+notcp',
+                 '+tries=1','+time=2','+noall','+answer','+comments'],capture_output=True,text=True,timeout=4)
+        answers = [l.split() for l in p.stdout.splitlines() if l.startswith(name+'.')]
+        valid = any(len(l)>=5 and l[3]==kind and (not expected or l[4]==expected) for l in answers)
+        result = 'timeout' if 'timed out' in p.stdout+p.stderr else 'servfail' if 'status: SERVFAIL' in p.stdout else 'ok' if not p.returncode and 'status: NOERROR' in p.stdout and valid else 'wrong'
+    except subprocess.TimeoutExpired:
+        result='timeout'
+    return label,'tcp' if tcp else 'udp',result,round(time.monotonic()-t,4)
+
+def main():
+    now = int(time.time())
+    state = json.loads((ROOT/'split.json').read_text())
+    DB.mkdir(parents=True,exist_ok=True)
+    OUT.mkdir(parents=True,exist_ok=True)
+    cache = DB/'watch.json'
+    prev = json.loads(cache.read_text()) if cache.exists() else {}
+    data = []
+    zbx = {'timestamp':now}
+    def metric(name,value,labels=''):
+        data.append('gardev_'+name+labels+' '+str(value))
+    indexes={}
+    for zone,cats in POLICY.items():
+        z=state[zone]
+        for cat in cats:
+            with (ROOT/('category-'+cat+'.txt')).open('rb') as f:
+                indexes[cat]=mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ)
+            info=z['freshness'][cat]
+            metric('feed_domains',info['total'],'{category="'+cat+'"}')
+            metric('feed_mirror',int(info['origin']=='mirror'),'{category="'+cat+'"}')
+            for i,src in enumerate(info['sources']):
+                short=src['url'].split('/')[2] if src['url'].startswith('https://') else src['url']
+                if not re.fullmatch(r'[a-zA-Z0-9.:-]+',short): raise ValueError('Bad source label')
+                label='{category="%s",source="%s",slot="%d"}'%(cat,short,i)
+                for field in ['total','exclusive','excluded','rejected','expired']:
+                    metric('source_'+field,int(src.get(field) or 0),label)
+        zbx[zone+'_age']=max(0,now-z['fetched'])
+        zbx[zone+'_release']=z['release']
+        zbx[zone+'_ok']=z['success']
+        zbx[zone+'_hash']=int(z['hash'][:12],16)
+        if PORT=='53':
+            status=subprocess.check_output(['rndc','zonestatus','gardev-rpz' if zone=='base' else 'gardev-threats'],text=True,timeout=5)
+            active=re.search(r'^serial:\s*(\d+)',status,re.M)
+            zbx[zone+'_ok']*=int(bool(active) and int(active[1])==z['serial'])
+        metric('index_ok',zbx[zone+'_ok'],'{zone="'+zone+'"}')
+    # All RPZ hits below are approximate log counts, excluding loopback clients.
+    start=prev.get('timestamp',now-60)
+    truncated=int(now-start>180)
+    cmd=['journalctl','-u','named.service','-o','cat','--since','@'+str(max(start,now-180)),
+         '--until','@'+str(now-1)+'.999999','-n','20001','--no-pager','-g','rpz QNAME Local-Data rewrite']
+    logs=subprocess.run(cmd,text=True,capture_output=True,timeout=12)
+    if logs.returncode not in (0,1) or (logs.returncode and logs.stderr.strip()): raise RuntimeError('journal error')
+    lines=logs.stdout.splitlines()
+    counts=collections.Counter(prev.get('counts',{}))
+    for line in lines:
+        if ' 127.0.0.1#' in line or ' ::1#' in line: continue
+        hit=MATCH.search(line)
+        if not hit: continue
+        host,zone=hit[1].lower().rstrip('.'),NAMES[hit[2].lower()]
+        if zone=='base':
+            host=next((d for d in state['base']['selective'] if host.endswith('.'+d)),host)
+        cat=next((k for k in POLICY[zone] if contains(indexes[k],host.encode())), 'other')
+        counts[zone+':'+cat]+=1
+    for zone,cats in POLICY.items():
+        for cat in cats+['other']:
+            metric('policy_rewrites_total',counts[zone+':'+cat],'{zone="%s",category="%s"}'%(zone,cat))
+    metric('journal_partial',int(truncated or len(lines)>20000))
+    # A phishing-only hit prevents Base overlap from hiding a missing Threats zone.
+    phish=next((line.strip().decode() for line in iter(indexes['phishing'].readline,b'')
+                if line.strip() and not any(contains(indexes[c],line.strip()) for c in POLICY['base'])),None)
+    if not phish: raise ValueError('No phishing candidate')
+    jobs=[('normal','bri.co.id','A',None),('wildcard','probe.bet365.com','CNAME',TARGET),
+          ('safesearch','google.com','CNAME','forcesafesearch.google.com.'),
+          ('malware','chz.chengnb.xyz','CNAME',TARGET),('phishing',phish,'CNAME',TARGET),
+          ('hospital','rsup-drsitanala.go.id','A',None)]
+    fails=collections.Counter()
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for label,proto,result,duration in pool.map(probe,[(*job,t) for job in jobs for t in [False,True]]):
+            labels='{check="%s",transport="%s"}'%(label,proto)
+            metric('probe_success',int(result=='ok'),labels)
+            metric('probe_seconds',duration,labels)
+            if result!='ok': fails[result]+=1
+    zbx['failed']=sum(fails.values())
+    for kind in ['servfail','timeout','wrong']:
+        metric('probe_failures',fails[kind],'{reason="'+kind+'"}')
+        zbx[kind]=fails[kind]
+    with urlopen('http://127.0.0.1:8053/json/v1/server',timeout=4) as response:
+        stats=json.load(response)
+    rc=stats['rcodes']
+    totals={'answers':sum(rc.values()),'servfail':rc.get('SERVFAIL',0),
+            'timeouts':stats['views']['_default']['resolver']['stats'].get('QueryTimeout',0),
+            'rewrites':stats['nsstats'].get('RPZRewrites',0)}
+    delta={k:max(0,v-prev.get('totals',{}).get(k,v)) for k,v in totals.items()}
+    for k,v in totals.items(): metric('bind_'+k+'_total',v)
+    zbx['servfail_pct']=round(100*delta['servfail']/max(1,delta['answers']),3) if delta['answers']>=100 else 0
+    zbx['timeouts']=delta['timeouts']
+    # Compare published serials, never the per-machine SOA generation times.
+    endpoint=os.getenv('GARDEV_PROMETHEUS')
+    zbx['drift']=2
+    if endpoint:
+        try:
+            with urlopen(endpoint.rstrip('/')+'/api/v1/query?query=gardev_rpz_zone_release',timeout=4) as response:
+                values=json.load(response)['data']['result']
+            seen={zone:[int(float(x['value'][1])) for x in values if x['metric'].get('zone')==zone] for zone in POLICY}
+            if all(len(v)==2 for v in seen.values()):
+                zbx['drift']=int(any(len(set(v))!=1 for v in seen.values()))
+        except (OSError,ValueError,KeyError):
+            pass
+    metric('release_comparison',zbx['drift'])
+    current={r['name']:sorted(r['sources']) for r in state['review']}
+    old=prev.get('review',current)
+    changes=[d for d in current.keys()|old.keys() if current.get(d)!=old.get(d)]
+    if changes:
+        atomic(DB/'review-diff.json',json.dumps({'timestamp':now,'changes':{d:[old.get(d),current.get(d)] for d in changes}},indent=2))
+    for cat in indexes:
+        metric('review_domains',sum(cat in v for v in current.values()),'{category="'+cat+'"}')
+    changed=prev.get('changes',0)+len(changes)
+    zbx['review_changes']=changed
+    metric('review_changes_total',changed)
+    metric('watch_timestamp_seconds',now)
+    atomic(cache,json.dumps(dict(timestamp=now,totals=totals,counts=counts,review=current,changes=changed)))
+    atomic(OUT/'gardev_watch.json',json.dumps(zbx))
+    atomic(OUT/'gardev_watch.prom','\n'.join(data)+'\n')
+    print(json.dumps(zbx))
+
+if __name__=='__main__': main()

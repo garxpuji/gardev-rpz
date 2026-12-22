@@ -1,0 +1,7 @@
+[Unit]
+Description=Run GarDev DNS checks every minute
+[Timer]
+OnCalendar=*-*-* *:*:07
+AccuracySec=1s
+[Install]
+WantedBy=timers.target
