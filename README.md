@@ -1,4 +1,4 @@
-# Gardev RPZ v2.1
+# Gardev RPZ v2.2
 
 Generator otomatis dan klien **DNS Response Policy Zone (RPZ) BIND9** untuk Debian 13 / Ubuntu. Menggabungkan **10 kategori** dan **8 profil** siap pakai dengan pembaruan otomatis tiap **6 jam** via GitHub Actions, kompilasi zona biner cepat (`masterfile-format raw`), dukungan redirect *laman labuh* (block page ISP), integrasi metrik Prometheus, dan fitur *rollback* instan.
 
@@ -28,6 +28,14 @@ Seluruh data daftar domain pada **Gardev RPZ** diolah, dinormalisasi ke format A
 
 ---
 
+## Perubahan v2.2
+
+Generator mengulang unduhan hingga tiga kali jika kontennya kosong, berupa HTML, atau gagal validasi. Retry transport tetap ditangani curl. Ambang phishing naik menjadi 50.000 domain unik. Dengan `ALLOW_MIRROR=yes`, kegagalan format Domains beralih ke [format Hosts resmi](https://www.phishing.army/downloads/) dari penyedia yang sama. Gangguan seluruh situs tetap dapat memengaruhi keduanya.
+
+Jika semua jalur gagal, build hanya menggunakan data terverifikasi berumur maksimal 24 jam tanpa memperbarui waktu pengambilannya. Status `degraded` muncul di ringkasan Actions dan catatan rilis jika ada kategori stale. Periksa `statistics.json` untuk melihat sumber dan jumlah domain yang ditolak.
+
+Skema aset tetap versi 2. Klien lama tetap dapat membaca rilis ini. Setelah upgrade klien dan sinkronisasi, `gardev-rpz status --json` menampilkan `freshness`. Jika `metricsFile` diaktifkan, pantau `gardev_rpz_category_stale` dan `time() - gardev_rpz_category_fetched_timestamp_seconds` per kategori.
+
 ## Pilihan Profil
 
 | Profil | Kategori yang Digabung | Rekomendasi Pemakaian |
@@ -50,7 +58,7 @@ Seluruh data daftar domain pada **Gardev RPZ** diolah, dinormalisasi ke format A
 ~~~sh
 git init -b main
 git add .
-git commit -m "Initial release: Gardev RPZ v2.1"
+git commit -m "Initial release: Gardev RPZ v2.2"
 git remote add origin https://github.com/garxpuji/gardev-rpz.git
 git push -u origin main
 ~~~

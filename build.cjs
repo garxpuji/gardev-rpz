@@ -3,10 +3,11 @@ const fs = require('node:fs')
 const { domain, guard, select, token } = require('./lib/policy.cjs')
 const { run, download, extractFeed, digest, json, save, gzip, unpack, rm, count, sort, rules, scan, zone } = require('./lib/io.cjs')
 const feeds = require('./config/feeds.json'), profiles = require('./config/profiles.json')
+const { validateBody, retryContent, reusable } = require('./lib/feed.cjs')
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.1', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.2', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {
@@ -43,8 +44,17 @@ async function category(k, feed, tlds) {
         if (fixture) {
           fs.writeFileSync('raw', '0.0.0.0 ' + k + '.example\n' + k + '.example\nshared.example\ninvalid\n')
         } else {
-          download(url, 'dl')
+          let info
+          try {
+            info = download(url, 'dl')
+          } catch (error) {
+            // curl already retried transport errors.
+            error.transport = true
+            throw error
+          }
+          console.log(k, origin, 'source', i, JSON.stringify(info))
           extractFeed('dl', url, 'raw')
+          validateBody('raw', info.type)
         }
         let rejected = 0
         await scan('raw', 'parsed', line => {
@@ -56,13 +66,15 @@ async function category(k, feed, tlds) {
         })
         rm('dl', 'raw')
         const name = 'part' + i
+        files.push(name)
         sort(['parsed'], name)
         rm('parsed')
         const n = count(name)
+        console.log(k, origin, 'unique', n, 'rejected', rejected)
         const prior = before?.sources?.find(x => x.url === url)
-        guard(n, urls.length === 1 ? min : 1, prior?.total, minRatio, maxRatio)
+        const baseline = k === 'phishing' ? before?.total : prior?.total
+        guard(n, urls.length === 1 ? min : 1, baseline, minRatio, maxRatio)
         meta.sources.push({ url, total: n, rejected })
-        files.push(name)
       }
       sort(files, 'names')
       const sameOrigin = before && !before.stale && before.origin === origin
@@ -72,16 +84,17 @@ async function category(k, feed, tlds) {
     }
   }
 
+  const fetchChecked = (urls, origin) => retryContent(k, origin, () => fetchList(urls, origin))
   try {
     try {
-      await fetchList(feed.urls, 'primary')
+      await fetchChecked(feed.urls, 'primary')
     } catch (e) {
       if (!feed.mirror || process.env.ALLOW_MIRROR !== 'yes') throw e
       console.warn('::warning::Primary failed for ' + k + ' (' + e.message + '); falling back to mirror')
-      await fetchList([feed.mirror], 'mirror')
+      await fetchChecked([feed.mirror], 'mirror')
     }
   } catch (e) {
-    if (fixture || !prev || !before?.fetched || now - before.fetched > 86400) {
+    if (fixture || !prev || !reusable(before)) {
       rm('prev', 'names', 'zone')
       throw e
     }
@@ -176,6 +189,11 @@ async function main() {
   }
 
   rm('block')
+  stats.staleCategories = Object.keys(stats.categories).filter(k => stats.categories[k].stale)
+  stats.health = stats.staleCategories.length ? 'degraded' : 'fresh'
+  for (const k of stats.staleCategories) {
+    if (!reusable(stats.categories[k])) throw Error('Expired fallback: ' + k)
+  }
   save(dir + 'statistics.json', stats)
   fs.writeFileSync(dir + 'SHA256SUMS', fs.readdirSync(dir).sort().map(f => digest(dir + f) + '  ' + f + '\n').join(''))
 }

@@ -17,7 +17,8 @@
     ]
   },
   "phishing": {
-    "min": 50,
+    "min": 50000,
+    "mirror": "https://www.phishing.army/download/phishing-army-hosts.txt",
     "minRatio": 0.35,
     "maxRatio": 4.0,
     "urls": [

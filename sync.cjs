@@ -43,7 +43,11 @@ function writeMetrics(ok, info = {}) {
       'gardev_rpz_release_serial ' + (info.release || 0),
       '# HELP gardev_rpz_domains_total Active blocked domain count in local zone.',
       '# TYPE gardev_rpz_domains_total gauge',
-      'gardev_rpz_domains_total{profile="' + prof + '"} ' + (info.count || 0)
+      'gardev_rpz_domains_total{profile="' + prof + '"} ' + (info.count || 0),
+      ...Object.entries(info.freshness || {}).flatMap(([k, v]) => [
+        'gardev_rpz_category_fetched_timestamp_seconds{category="' + k + '"} ' + v.fetched,
+        'gardev_rpz_category_stale{category="' + k + '"} ' + Number(v.stale)
+      ])
     ].join('\n') + '\n'
     fs.writeFileSync(tmp, body)
     fs.chmodSync(tmp, 0o644)
@@ -135,6 +139,7 @@ function showStatus() {
     domains: old.count || null,
     lastChecked: old.checked ? new Date(old.checked * 1000).toISOString() : null,
     ageSeconds: ageSec,
+    freshness: old.freshness || {},
     warnings: old.warnings || []
   }
   if (asJson) {
@@ -220,11 +225,13 @@ async function sync() {
   const cats = select(cfg.profile === 'custom' ? cfg.categories : profiles[cfg.profile], feeds)
   const inputs = []
   const warnings = []
+  const freshness = {}
 
   for (const k of cats) {
     const meta = stats.categories[k]
     if (!meta || !Number.isSafeInteger(meta.fetched) || now - meta.fetched > 86400 || meta.fetched > now + 3600)
       throw Error('Category missing or too old: ' + k)
+    freshness[k] = { fetched: meta.fetched, stale: !!meta.stale, origin: meta.origin }
     if (meta.stale || meta.origin === 'mirror') {
       const w = k + ':' + meta.origin + (meta.stale ? ':stale' : '')
       warnings.push(w)
@@ -264,7 +271,7 @@ async function sync() {
     await apply('candidate', next, init)
   }
 
-  const nextState = { key, count: n, release: stats.serial, hash, zone: digest(dst), format, prevFormat, warnings, checked: now }
+  const nextState = { key, count: n, release: stats.serial, hash, zone: digest(dst), format, prevFormat, warnings, freshness, checked: now }
   save('next.json', nextState)
   fs.renameSync('next.json', state)
   writeMetrics(true, nextState)

@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 for file in *.cjs lib/*.cjs test/*.cjs; do node --check "$file"; done
 for file in install.sh uninstall.sh bin/gardev-rpz test/check.sh; do bash -n "$file"; done
 node test/policy.cjs
+node test/feed.cjs
 named-checkconf examples/zone.conf
 
 scratch=$(mktemp -d)
@@ -58,4 +59,6 @@ grep -q 'localblock\.example\.gardev-rpz\..*CNAME.*lamanlabuh\.isp\.example\.' "
 grep -q 'allowed\.example\.gardev-rpz\..*CNAME.*rpz-passthru\.' "$client/decompiled.txt"
 grep -q 'lamanlabuh\.isp\.example\.gardev-rpz\..*CNAME.*rpz-passthru\.' "$client/decompiled.txt"
 grep -q 'gardev_rpz_sync_success 1' "$client/metrics.prom"
+grep -Fq 'gardev_rpz_category_stale{category="phishing"} 0' "$client/metrics.prom"
+grep -Fq 'gardev_rpz_category_fetched_timestamp_seconds{category="phishing"}' "$client/metrics.prom"
 echo "All Gardev RPZ checks passed"

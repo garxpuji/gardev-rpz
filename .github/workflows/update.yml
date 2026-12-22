@@ -12,7 +12,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y bind9-utils p7zip-full
@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y bind9-utils p7zip-full jq
@@ -49,6 +49,7 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS)
           {
             echo '### Gardev RPZ Build Statistics'
+            jq -r '"**Feed status** " + .health, (.categories | to_entries[] | "- " + .key + " / " + .value.origin + " / " + (if .value.stale then "STALE" else "fresh" end) + " / " + (.value.fetched | todateiso8601))' dist/statistics.json
             echo '```json'
             jq . dist/statistics.json
             echo '```'
@@ -61,7 +62,9 @@ jobs:
         run: |
           set -euo pipefail
           tag="rpz-v2-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Gardev RPZ v2.1 - $(date -u '+%F %R UTC')" --notes-file SOURCES.md dist/*
+          jq -r '"Feed status: " + .health + " | Stale: " + (.staleCategories | join(", "))' dist/statistics.json > release.md
+          cat SOURCES.md >> release.md
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Gardev RPZ v2.2 - $(date -u '+%F %R UTC')" --notes-file release.md dist/*
           gh release edit "$tag" --draft=false --latest
           keep="${RETENTION_RELEASES:-12}"
           if [[ "$keep" =~ ^[0-9]+$ ]] && (( keep >= 2 )); then
