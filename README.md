@@ -53,6 +53,10 @@ Skema aset tetap versi 2. Klien lama tetap dapat membaca rilis ini. Setelah upgr
 
 ## 1. Panduan Pemilik Repo GitHub (Auto-Build Tiap 6 Jam)
 
+Periode rilis dimulai pukul 01.17, 07.17, 13.17 dan 19.17 WIB. GitHub Actions memeriksa rilis pada menit 17 dan 47 setiap jam. Jika rilis stabil Gardev sudah terbit dalam periode berjalan, langkah verifikasi dan build dilewati. Jika build gagal, pemeriksaan berikutnya mencoba lagi. Periode yang terlewat tidak diputar ulang. GitHub bisa menunda pemicu terjadwal.
+
+Untuk membuat ulang rilis dalam periode yang sama, centang **force** saat memilih **Run workflow**. Pemicu cadangan dapat menjalankan `gh workflow run update.yml --ref main -f force=false` dari direktori repositori.
+
 1. Push repositori ini ke GitHub (pastikan folder `.github/workflows/update.yml` ikut terunggah):
 
 ~~~sh

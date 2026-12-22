@@ -1,15 +1,42 @@
 name: Build RPZ
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if this six-hour window already has a release
+        type: boolean
+        default: false
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17,47 * * * *'
 permissions:
   contents: read
 concurrency:
   group: gardev-rpz-publish
   cancel-in-progress: false
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          latest=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("rpz-v2-")) | .publishedAt] | max // empty')
+          start=$(( ($(date +%s) - 1020) / 21600 * 21600 + 1020 ))
+          echo "Window starts $(date -ud "@$start") UTC. Latest publication $latest"
+          build=true
+          if [[ "$FORCE" != true && -n "$latest" ]]; then
+            published=$(date -ud "$latest" +%s)
+            if (( published >= start )); then build=false; fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
   verify:
+    needs: due
+    if: needs.due.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
