@@ -143,7 +143,8 @@ async function update(k,init) {
     freshness,fetched:Math.min(...Object.values(freshness).map(c=>c.fetched)),success:1,changed:+changed,checked:now()}
   s[k]=z;s.last=k
   if(changed) {
-    if(await zone('names','raw',next,false,new Set(),{target,format:'raw',selective:policy.wildcard})!==n)throw Error('Compilation mismatch')
+    if(await zone('names','raw',next,false,new Set(),{target,origin:name,format:'raw',selective:policy.wildcard})!==n)throw Error('Compilation mismatch')
+    run('named-checkzone',['-f','raw',name,'raw'])
     fs.chmodSync('raw',0o644)
     z.zone=digest('raw')
     if(!init) {
