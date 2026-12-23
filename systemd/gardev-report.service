@@ -1,0 +1,12 @@
+[Unit]
+Description=Measure GarDev observed publisher intervals and deployment delays
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=gardev-report
+EnvironmentFile=/etc/gardev-report.env
+ExecStart=/usr/bin/python3 /usr/local/libexec/gardev-report.py
+ProtectSystem=strict
+PrivateTmp=yes
+NoNewPrivileges=yes

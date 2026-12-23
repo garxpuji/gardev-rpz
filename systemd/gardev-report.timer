@@ -1,0 +1,7 @@
+[Unit]
+Description=Refresh GarDev rolling 24 and 72 hour publisher statistics
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target
