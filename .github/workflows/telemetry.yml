@@ -18,4 +18,6 @@ jobs:
         working-directory: monitoring
         run: |
           sudo apt-get update
-
+          sudo apt-get install --no-install-recommends -y promtool
+          promtool check rules gardev-freshness.yml
+          promtool test rules test-freshness.yml
