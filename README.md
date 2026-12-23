@@ -1,4 +1,7 @@
-# GarDev RPZ v2.6.7 · Public Ready
+# GarDev RPZ v2.6.8 · Performance & Reliability
+
+[Panduan NOC, kapasitas dan karantina](PERFORMANCE.md)
+
 
 [Mirror publik terbatas](https://garxpuji.github.io/gardev-rpz/) · [Rotasi kunci dan fingerprint](PUBLIC.md#peralihan-kunci-dan-mirror-267)
 

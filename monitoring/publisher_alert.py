@@ -13,7 +13,8 @@ def validate():
 cursor=Path('/var/lib/gardev-publisher-alert/cursor')
 labels={'publisher_age':'Rilis Threats terlambat (>50 menit)','publisher_failed':'Build Threats gagal',
         'publisher_api':'API atau pemantauan publisher terganggu','publisher_error':'Unduh, validasi atau penerapan Threats gagal'}
-labels.update(deferred='Pembaruan ditunda karena kapasitas',quarantined='Kandidat pembaruan dikarantina')
+if os.getenv('GARDEV_UPDATE_TELEGRAM')=='1':
+    labels.update(deferred='Pembaruan ditunda karena kapasitas',quarantined='Kandidat pembaruan dikarantina')
 labels.update(ratio_alarm='Rasio timeout upstream tinggi selama tiga pemeriksaan',
               pattern_suspects='Pola subdomain acak berulang, perlu tinjauan lokal',
               pattern_stale='Sampel subdomain terlambat atau terbatas')
