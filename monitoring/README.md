@@ -60,3 +60,7 @@ Impor zabbix.json dengan update dan create, tanpa delete. Sesudah tiga sampel, r
 Di LXC, dispatch.py menyimpan waktu cek dan kedaluwarsa di StateDirectory. Pasang token_alert.py serta publisher_alert.py bersama di /usr/local/lib/gardev-token dan aktifkan gardev-token-alert.timer. Pengingat pada 14, 7, 3, 1 hari, kedaluwarsa, metadata tidak diketahui dan kegagalan cek 10 menit dikirim satu kali per perubahan status. Status OK setelah masalah mengirim pemulihan. Token tetap di LoadCredential milik dispatcher.
 
 Laporan per jam juga memuat traffic untuk 24h dan 72h per resolver. Titik lima menit berisi rasio dari laju penghitung BIND serta maksimum probe, kandidat, status sampel dan alarm. Periksa samples serta first_timestamp dan last_timestamp sebelum menafsirkan p50, p95 dan max. Nilai samples nol berarti data belum tersedia. Data awal dapat mencakup masa sebelum mitigasi. Laporan tersimpan di /var/lib/gardev-report/report.json pada LXC.
+
+## Konfigurasi operator 2.6.6
+
+Mode monitoring installer menyalin template dan mengaktifkan metrik klien. Stack penuh memerlukan konfigurasi BIND, IP, ACL, datasource dan Zabbix setempat. Untuk relay dua resolver, siapkan /etc/gardev-alert.env milik root dengan GARDEV_DASHBOARD_URL berupa URL HTTPS dasar Grafana, GARDEV_HOST_IDS berupa dua ID host numerik dipisah koma, GARDEV_USER_ID dan GARDEV_MEDIA_ID sesuai Zabbix lokal. File ini hanya berisi pemetaan. Kredensial Telegram tetap dibaca dari Zabbix. Uji --check sebelum mengaktifkan pengiriman.
