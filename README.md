@@ -1,4 +1,6 @@
-# GarDev RPZ v2.6.8 · Performance & Reliability
+# GarDev RPZ v2.6.9 · Secure Distribution
+
+[Verifikasi installer, masa berlaku indeks, mirror dan pemulihan kunci](DISTRIBUTION.md)
 
 [Panduan NOC, kapasitas dan karantina](PERFORMANCE.md)
 

@@ -1,5 +1,7 @@
 # GarDev RPZ Public Ready
 
+[Verifikasi installer, masa berlaku indeks, mirror dan pemulihan kunci](DISTRIBUTION.md)
+
 [English](#english) · [Sumber dan ketentuan distribusi](REDISTRIBUTION.md)
 
 ## Indonesia

@@ -4,12 +4,16 @@ const {execFileSync}=require('node:child_process')
 const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8',maxBuffer:32*1024*1024})
 const repo=process.env.GITHUB_REPOSITORY
 const retired=process.env.GARDEV_RETIRE_LEGACY==='1'
-const current=fs.readFileSync('config/release.pem','utf8')
-const next=crypto.createPrivateKey(process.env.GARDEV_SIGNING_KEY_V2)
+const rotating=!!process.env.GARDEV_SIGNING_KEY_V2
+if(!rotating&&(retired||repo==='garxpuji/gardev-rpz'))throw Error('Missing current signing key')
+const staged=rotating&&fs.existsSync('config/next.pem')
+if(retired&&staged)throw Error('Promote the staged key before retirement')
+const current=rotating?fs.readFileSync(staged?'config/next.pem':'config/release.pem','utf8'):undefined
+const next=rotating?crypto.createPrivateKey(process.env.GARDEV_SIGNING_KEY_V2):null
 const key=retired?null:crypto.createPrivateKey(process.env.GARDEV_SIGNING_KEY)
 delete process.env.GARDEV_SIGNING_KEY
 delete process.env.GARDEV_SIGNING_KEY_V2
-const pub=retired?null:fs.readFileSync('config/previous.pem')
+const pub=retired?null:fs.readFileSync(rotating&&!staged?'config/previous.pem':'config/release.pem')
 const rows=JSON.parse(gh('api','repos/'+repo+'/releases?per_page=60')).filter(r=>!r.draft)
 rows.sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at))
 const channels={}
@@ -35,7 +39,8 @@ function sign(privateKey,publicKey){
   if(!crypto.verify(null,Buffer.from(payload),publicKey,sig))throw Error('Signing key mismatch')
   return sig.toString('base64')
 }
-const doc={payload,signatureV2:sign(next,current)}
+const doc={payload}
+if(rotating)doc.signatureV2=sign(next,current)
 if(!retired)doc.signature=sign(key,pub)
 fs.writeFileSync('index.json',JSON.stringify(doc))
 console.log(channels)
