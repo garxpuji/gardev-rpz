@@ -23,6 +23,7 @@ jobs:
       - name: Sign published checksums
         env:
           GH_TOKEN: ${{ github.token }}
+          GARDEV_RETIRE_LEGACY: ${{ vars.GARDEV_RETIRE_LEGACY }}
           GARDEV_SIGNING_KEY_V2: ${{ secrets.GARDEV_SIGNING_KEY_V2 }}
           GARDEV_SIGNING_KEY: ${{ secrets.GARDEV_SIGNING_KEY }}
         run: node bin/sign-index.cjs
