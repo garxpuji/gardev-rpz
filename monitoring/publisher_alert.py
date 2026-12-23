@@ -54,7 +54,7 @@ def main():
     last=int(cursor.read_text())
     ids=','.join(map(str,targets))
     events=sql(f"""select e.eventid,e.objectid,e.value,exists(select 1 from event_suppress s where s.eventid=e.eventid)
-        from events e where e.source=0 and e.object=0 and e.objectid in ({ids}) and e.eventid>{last} order by e.eventid limit 50""")
+        from events e join triggers t on t.triggerid=e.objectid where e.name=t.description and e.source=0 and e.object=0 and e.objectid in ({ids}) and e.eventid>{last} order by e.eventid limit 50""")
     for row in events.splitlines():
         eid,tid,value,suppressed=row.split('\t')
         if suppressed=='0':
