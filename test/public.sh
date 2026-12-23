@@ -17,4 +17,5 @@ if bash install.sh --mode client --profile invalid --plan 2>/dev/null;then exit 
 if bash install.sh --mode client --profile security --layout split --plan;then exit 1;fi
 if bash install.sh --mode client --profile security --mirror http://example.org --plan;then exit 1;fi
 node test/public.cjs
+node test/distribution.cjs
 echo PUBLIC_TEST_PASS
