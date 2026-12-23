@@ -1,4 +1,4 @@
-# GarDev RPZ v2.7.1 - Domain Intelligence
+# GarDev RPZ v2.7.2 - Indonesia Protection & Domain Intelligence
 
 [Panduan observasi, reputasi dan dashboard](INTELLIGENCE.md)
 

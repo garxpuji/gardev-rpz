@@ -51,13 +51,19 @@
         "url": "https://raw.githubusercontent.com/phishdestroy/destroylist/main/list.txt",
         "scope": "fraud-id",
         "min": 10,
-        "max": 500
+        "max": 1500
       },
       {
         "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE1.txt",
         "scope": "fraud-id",
         "min": 20,
-        "max": 1200
+        "max": 5000
+      },
+      {
+        "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE2.txt",
+        "scope": "fraud-id",
+        "min": 1,
+        "max": 1000
       },
       {
         "url": "review:ojk",

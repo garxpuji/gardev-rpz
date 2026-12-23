@@ -2,6 +2,11 @@
 
 All notable changes to **GarDev RPZ** are documented here.
 
+## v2.7.2 — Indonesia Protection
+- Upgraded `lib/indonesia.cjs` (`fraud-id` v2) with de-leetspeak and repeated-letter normalization, multi-label matching outside public suffixes, `.biz.id` phishing support (while keeping `.co.id`, `.or.id`, `.net.id`, and `.go.id`/institutional namespaces excluded, and keeping `judol` conservative without `.biz.id`), and expanded token-bounded Indonesian banking, e-wallet, public-service, courier/APK, and paylater/pinjol scam indicators.
+- Added MIT-licensed `Phishing.Database` ACTIVE shard 2 (`phishing-domains-ACTIVE2.txt`) with `scope: "fraud-id"` and tracked `scopeVersion` in `lib/supplement.cjs` so one-time scope upgrades transition cleanly while keeping the `0.5x..2x` ratio guard active for subsequent builds.
+- Added anti-false-positive regression assertions verifying zero matches across all 2,149+ normal controls and foreign-language trap domains (`test/supplement.cjs`).
+
 ## v2.7.1 — Local Protected Domains & Clean Source Intelligence Dashboard
 - Added opt-in local protected domain guardrails via `protectedDomains` in `local.json` and/or `protected.txt` in the GarDev data directory (`lib/quality.cjs`, `lib/reliability.cjs`, `split.cjs`, `sync.cjs`) plus `GARDEV_PROTECTED_DOMAINS` in `lib/supplement.cjs`, so operators can protect internal infrastructure domains (exact and subdomains) without modifying tracked repository files.
 - Fixed `monitoring/intelligence_dashboard.py` missing `panels.clear()` before generating `monitoring/source-intelligence.json` (12 clean Source Intelligence panels instead of 36 panels duplicating `grafana.json`).
