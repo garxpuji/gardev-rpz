@@ -25,7 +25,7 @@ add('Jumlah sampel per sumber','gardev_source_samples',slot)
 save('source-intelligence','Source Intelligence')
 
 rewrites='sum by(instance) (rate(gardev_policy_rewrites_total[5m]))'
-queries='rate(gardev_bind_queries_total[5m])'
+queries='sum by(instance) (rate(gardev_bind_queries_total[5m]))'
 add('Kueri BIND per detik',queries)
 add('Penulisan ulang GarDev per detik',rewrites)
 add('Estimasi rasio penulisan ulang','100 * '+rewrites+' / ('+queries+' > 0)',unit='percent',desc='Log GarDev tanpa loopback dibagi semua kueri BIND. Satu kueri dapat menghasilkan beberapa peristiwa.')

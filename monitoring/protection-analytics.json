@@ -59,7 +59,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "rate(gardev_bind_queries_total[5m])",
+          "expr": "sum by(instance) (rate(gardev_bind_queries_total[5m]))",
           "legendFormat": "{{instance}}",
           "instant": false,
           "range": true
@@ -161,7 +161,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "100 * sum by(instance) (rate(gardev_policy_rewrites_total[5m])) / (rate(gardev_bind_queries_total[5m]) > 0)",
+          "expr": "100 * sum by(instance) (rate(gardev_policy_rewrites_total[5m])) / (sum by(instance) (rate(gardev_bind_queries_total[5m])) > 0)",
           "legendFormat": "{{instance}}",
           "instant": false,
           "range": true
