@@ -13,7 +13,7 @@ def latest(rows):
                 re.fullmatch(r'security-\d+-\d+',r['tag_name'])),key=lambda r:r['published_at'])
 
 def get(url):
-    with urlopen(Request(url,headers={'User-Agent':'GarDev-RPZ/2.6.3'}),timeout=18) as response:
+    with urlopen(Request(url,headers={'User-Agent':'GarDev-RPZ/2.6.4'}),timeout=18) as response:
         return json.load(response)
 
 def record(s):
@@ -66,14 +66,19 @@ def main():
     if result.returncode:
         s.update(error=int(PHASE.read_text()),failure=int(time.time()))
     else:
+        if s.get("applied_tag")!=tag:
+            s["first_applied"]=int(time.time())
         s.update(error=0,applied_tag=tag,verified=int(time.time()))
     record(s)
     sys.exit(result.returncode)
 
 def telemetry(data,now):
-    return dict(publisher_age=max(0,now-data['release']),publisher_failed=data.get('build_failed',0),
+    metrics=dict(publisher_age=max(0,now-data['release']),publisher_failed=data.get('build_failed',0),
                 publisher_api=int(bool(data.get('api_error')) or now-data['poll']>900 or now-data.get('build_checked',0)>1500),
                 publisher_error=data.get('error',0),publisher_build=data.get('build',0),publisher_duration=data.get('duration',0),
                 publisher_release=data['release'],publisher_verified=data.get('verified',0),publisher_poll=data['poll'],
                 publisher_pending=int(data.get('tag')!=data.get('applied_tag')))
+    if not metrics['publisher_pending'] and data.get('first_applied',0)>=data['release']:
+        metrics['publisher_apply_seconds']=data['first_applied']-data['release']
+    return metrics
 if __name__=='__main__':main()

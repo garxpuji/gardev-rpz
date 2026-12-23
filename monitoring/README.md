@@ -37,9 +37,13 @@ Metrik category_fresh tetap biner untuk kompatibilitas alert. Nilai status 1 ber
 
 Pengujian otomatis ada di .github/workflows/telemetry.yml. Jalankan python3 -m unittest discover monitoring untuk menguji kontrak metrik, kondisi data hilang, dan kompatibilitas dashboard.
 
-## Publisher Threats 2.6.3
+## Publisher Threats 2.6.4
 
-GitHub Actions tetap membangun kanal security. monitoring/dispatch.ps1 dijalankan oleh Task Scheduler Windows setiap lima menit memakai sesi GitHub CLI pengguna. Skrip meminta build jika rilis berusia minimal 27 menit, tanpa run aktif atau permintaan dalam sepuluh menit terakhir. PC harus menyala dan pengguna masuk. Jika sesi tidak tersedia, jadwal GitHub tetap berlaku. Untuk penjadwal server permanen gunakan kredensial khusus repositori dengan izin Actions write dan Contents read, jangan salin token pribadi ke resolver.
+GitHub Actions membangun snapshot. Di LXC pasang monitoring/dispatch.py ke /usr/local/libexec/gardev-dispatch.py dan kedua unit systemd/gardev-dispatch.* ke /etc/systemd/system. Jalankan systemctl daemon-reload, systemd-analyze verify gardev-dispatch.service gardev-dispatch.timer lalu systemctl enable --now gardev-dispatch.timer. Sediakan token khusus repo dengan Actions write dan Contents read di /etc/gardev-trigger/token dengan akses terbatas. Pantau masa berlaku token dan journalctl -u gardev-dispatch. Timer enam jam tetap terpisah.
+
+Timer persisten mengecek tiap dua menit. Rilis minimal 27 menit, tidak ada run aktif dan jeda 10 menit sejak permintaan atau run terakhir menjadi syarat dispatch. Workflow memeriksa umur rilis lagi setelah memperoleh giliran. Jadwal GitHub tetap aktif. Untuk kembali ke Windows matikan timer LXC dahulu lalu aktifkan kembali task dispatch.ps1.
+
+Dashboard upstream.json membedakan timeout per kueri keluar, SERVFAIL ke klien, hit cache, retry, fetch aktif, kelompok RTT dan kegagalan validasi. Jeda penerapan mulai tersedia setelah tag baru berhasil diterapkan. Pengukuran lima menit membutuhkan dua scrape. Durasi workflow termasuk run yang melewati build karena rilis masih baru.
 
 Pasang publisher.py bersama watch.py dan split.cjs. Gunakan systemd/publisher-service.conf sebagai drop-in gardev-threats.service dan publisher-dns1.conf atau publisher-dns2.conf sebagai drop-in gardev-threats.timer. DNS 2 memeriksa menit 02, 07 dan seterusnya. DNS 1 memeriksa menit 04, 09 dan seterusnya. Setiap poll memakai satu tag security tetap. Pembaruan yang gagal akan dicoba lagi. Rilis di atas dua jam ditahan. Pengunduhan, validasi, dan penerapan memiliki kode kegagalan 1, 2, dan 3. Metadata berada di publisher.json dalam direktori zona.
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=GarDev Threats publisher watchdog
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+LoadCredential=github:/etc/gardev-trigger/token
+StateDirectory=gardev-dispatch
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /usr/local/libexec/gardev-dispatch.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+TimeoutStartSec=75

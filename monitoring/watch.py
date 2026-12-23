@@ -169,9 +169,20 @@ def main():
     totals={'answers':sum(rc.values()),'servfail':rc.get('SERVFAIL',0),
             'timeouts':stats['views']['_default']['resolver']['stats'].get('QueryTimeout',0),
             'rewrites':stats['nsstats'].get('RPZRewrites',0)}
+    resolver=stats['views']['_default']['resolver']
+    counters=resolver['stats']
+    cache_stats=resolver['cachestats']
+    totals.update(upstream=sum(counters.get('Query'+v,0) for v in ('v4','v6')),
+                  retry=counters.get('Retry',0),valfail=counters.get('ValFail',0),
+                  refused=counters.get('REFUSED',0),upstream_servfail=counters.get('SERVFAIL',0),
+                  hits=cache_stats['QueryHits'],misses=cache_stats['QueryMisses'])
+    metric('bind_fetches',counters.get('NumFetch',0))
+    for bucket in ('10','100','500','800','1600','1600+'):
+        metric('bind_rtt_total',counters.get('QryRTT'+bucket,0),'{bucket="'+bucket+'"}')
     delta={k:max(0,v-prev.get('totals',{}).get(k,v)) for k,v in totals.items()}
     for k,v in totals.items(): metric('bind_'+k+'_total',v)
     zbx['servfail_pct']=round(100*delta['servfail']/max(1,delta['answers']),3) if delta['answers']>=100 else 0
+    zbx['timeout_pct']=round(100*delta['timeouts']/max(1,delta['upstream']),3)
     zbx['timeouts']=delta['timeouts']
     # Compare published serials, never the per-machine SOA generation times.
     endpoint=os.getenv('GARDEV_PROMETHEUS')

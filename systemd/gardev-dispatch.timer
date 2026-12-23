@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Threats publisher every two minutes
+[Timer]
+OnCalendar=*-*-* *:00/2:00 UTC
+AccuracySec=2
+Persistent=true
+[Install]
+WantedBy=timers.target
