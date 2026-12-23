@@ -1,4 +1,4 @@
-# GarDev RPZ v2.6.6 · Public Ready
+# GarDev RPZ v2.6.7 · Public Ready
 
 **[Panduan instalasi Indonesia dan Inggris / Installation guide](PUBLIC.md)** · [Audit sumber / Source review](REDISTRIBUTION.md)
 

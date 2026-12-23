@@ -1,0 +1,24 @@
+name: Full VM installation
+on:
+  workflow_dispatch:
+  push:
+    paths: ['test/full-vm.sh','test/debian-vm.sh','.github/workflows/full-vm.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'garxpuji/gardev-rpz'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        guest: [ubuntu, debian]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - if: matrix.guest == 'ubuntu'
+        run: sudo bash test/full-vm.sh
+      - if: matrix.guest == 'debian'
+        run: bash test/debian-vm.sh

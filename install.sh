@@ -12,7 +12,7 @@ interactive=0 activate=0 plan=0
 die(){ echo "$*" >&2; exit 1; }
 if (($#==0));then
   interactive=1
-  echo 'GarDev RPZ 2.6.6 | Public Ready'
+  echo 'GarDev RPZ 2.6.7 | Public Ready'
   PS3='Mode > '
   select mode in client isp publisher monitoring upgrade uninstall;do [[ -n $mode ]] && break;done
 elif [[ $1 != -* ]];then
@@ -108,14 +108,14 @@ copy_code(){
  install -d -m755 "$lib/config" "$lib/lib" /usr/local/sbin "$units"
  install -m644 lib/*.cjs "$lib/lib/"
  install -m644 config/feeds.json config/profiles.json "$lib/config/"
- if [[ ! -e $lib/config/release.pem ]] || cmp -s config/release.pem "$lib/config/release.pem";then
+ if [[ $mode == upgrade || ! -e $lib/config/release.pem ]] || cmp -s config/release.pem "$lib/config/release.pem";then
    install -m644 config/release.pem "$lib/config/"
  else die 'Review verification key change manually';fi
  install -m644 split.cjs sync.cjs "$lib/"
  install -m755 bin/gardev-rpz /usr/local/sbin/gardev-rpz
 }
 if [[ $mode == upgrade ]];then
- [[ ! -e $lib/config/release.pem ]] || cmp -s config/release.pem "$lib/config/release.pem" || die 'Review verification key change manually'
+ [[ ! -e $lib/config/release.pem ]] || cmp -s config/release.pem "$lib/config/release.pem" || node bin/verify-rotation.cjs "$lib/config/release.pem" "$d/local.json"
  [[ -s $d/local.json ]] || die 'Missing local.json'
  exec 9>"$d/sync.lock";flock -n 9 || die 'Updater busy'
  [[ ! -e $d/.guard-active ]] || die 'Pending recovery'
