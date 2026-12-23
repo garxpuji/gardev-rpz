@@ -1,0 +1,27 @@
+name: Sign public index
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Build RPZ, Build Base, Build Threats]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: gardev-channel-index
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.RPZ_MODE == 'publish' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Sign published checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GARDEV_SIGNING_KEY: ${{ secrets.GARDEV_SIGNING_KEY }}
+        run: node bin/sign-index.cjs
