@@ -22,6 +22,7 @@ class Publisher(unittest.TestCase):
         from publisher import index_ready
         import json
         def read(url):
+            self.assertIn('&slot=',url)
             return dict(payload=json.dumps(dict(repository='a/b',channels=dict(threats=dict(tag='security-3-1')))))
         self.assertTrue(index_ready('a/b','security-3-1',read))
         self.assertFalse(index_ready('a/b','security-2-1',read))

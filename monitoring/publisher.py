@@ -28,7 +28,7 @@ def should_apply(s,z,tag,now):
 def index_ready(repo,tag,read=get):
     # Readiness hint only. split.cjs independently verifies the signature and exact tag.
     try:
-        doc=read('https://github.com/'+repo+'/releases/download/gardev-index/index.json?tag='+tag)
+        doc=read('https://github.com/'+repo+'/releases/download/gardev-index/index.json?tag='+tag+'&slot='+str(int(time.time())//60))
         index=json.loads(doc['payload'])
         return index['repository']==repo and index['channels']['threats']['tag']==tag
     except (OSError,ValueError,TypeError,KeyError):

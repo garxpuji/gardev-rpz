@@ -16,6 +16,7 @@ const payload=JSON.stringify({schema:3,issued:now,expires:now+3600,repository:cf
 const signed=JSON.stringify({payload,signature:crypto.sign(null,Buffer.from(payload),privateKey).toString('base64')})
 let requests=0,corrupt=false
 io.download=(url,file)=>{
+ if(process.env.GARDEV_BASE_URL&&url.includes('index.json'))assert.match(url,/[?]tag=security-11-1&slot=[0-9]+$/)
  if(url.startsWith('https://github.com/'))throw Error('simulate outage')
  assert.ok(url.startsWith(cfg.mirror))
  const name=new URL(url).pathname.split('/').pop()
