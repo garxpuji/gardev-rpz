@@ -120,6 +120,14 @@ def main():
     for key in ['deferred','quarantined']:
         metric('update_'+key,zbx[key])
     for zone in POLICY:
+        checkpoint=ROOT/('.verified-'+zone+'.json')
+        if checkpoint.exists():
+            try:
+                trust=json.loads(checkpoint.read_text())
+                metric('index_expires_seconds',int(trust['expires']),'{zone="'+zone+'"}')
+                metric('index_issued_seconds',int(trust['issued']),'{zone="'+zone+'"}')
+            except (OSError,ValueError,KeyError,TypeError):
+                metric('index_expires_seconds',0,'{zone="'+zone+'"}')
         for key in ['skipped','deferrals']:
             metric('update_'+key+'_total',state[zone].get(key,0),'{zone="'+zone+'"}')
     mem=Path('/proc/meminfo').read_text()

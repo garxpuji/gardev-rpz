@@ -33,7 +33,10 @@ bash install.sh --upgrade
 sha256sum -c /tmp/data.sha
 systemctl start gardev-rpz.service
 gardev-rpz status
+test -s /etc/bind/gardev-rpz/.verified-regular.json
+sha256sum /etc/bind/gardev-rpz/.verified-regular.json >/tmp/verified.sha
 gardev-rpz update --dry-run
+sha256sum -c /tmp/verified.sha
 test -s /var/lib/prometheus/node-exporter/gardev_rpz.prom
 for proto in +tcp +notcp; do
  dig @127.0.0.1 probe.test.invalid A "$proto" +norecurse +short |grep -Fx 192.0.2.20

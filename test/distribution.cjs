@@ -11,7 +11,8 @@ const cacheRoot=root.split(path.sep).join('/')
 const cfg={repository:'test/data',mirror:'https://example.org/releases/'}
 const tag='security-12-1',asset='malware.txt.gz',content='test archive'
 const sums=sha(content)+'  '+asset+'\n'
-const payload=JSON.stringify({repository:cfg.repository,channels:{threats:{tag,sha256:sha(sums)}}})
+const now=Math.floor(Date.now()/1000)
+const payload=JSON.stringify({schema:3,issued:now,expires:now+3600,repository:cfg.repository,channels:{threats:{tag,published:now,sha256:sha(sums)}}})
 const signed=JSON.stringify({payload,signature:crypto.sign(null,Buffer.from(payload),privateKey).toString('base64')})
 let requests=0,corrupt=false
 io.download=(url,file)=>{
@@ -32,6 +33,14 @@ try{
  const {channel}=require(root+'/lib/public.cjs')
  const get=channel(cfg,'threats',cacheRoot)
  get('SHA256SUMS','sums',200000)
+ const file=root+'/.verified-threats.json'
+ assert(!fs.existsSync(file))
+ get.accept(now-30)
+ const checkpoint=fs.readFileSync(file,'utf8')
+ const preview=channel(cfg,'threats',cacheRoot,true)
+ preview.accept(now-30)
+ assert.throws(()=>preview.accept(now-31),/serial/)
+ assert.equal(fs.readFileSync(file,'utf8'),checkpoint)
  get(asset,'first',100,sha(content))
  get(asset,'second',100,sha(content))
  assert.equal(requests,1)

@@ -228,7 +228,7 @@ async function sync() {
   if (typeof cfg.wildcard !== 'boolean') throw Error('wildcard must be boolean')
 
   const base = (process.env.GARDEV_BASE_URL || ('https://github.com/' + cfg.repository + '/releases/latest/download/')).replace(/\/?$/, '/')
-  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,'regular',root)
+  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,'regular',root,mode==='check')
   const fetchRemote = (url, out, max) => {
     if(signed)return signed(url.slice(base.length),out,max,out==='sums'?null:sums.get(out))
     if (url.startsWith('file://')) fs.copyFileSync(new URL(url), out)
@@ -299,6 +299,7 @@ async function sync() {
   const hash = crypto.createHash('sha256').update(digest('merged') + JSON.stringify([...allow].sort()) + key + (selective.length ? JSON.stringify(selective) : '')).digest('hex')
   rm('merged')
   console.log('Checked', cfg.profile, n, 'domains; format=' + format, 'target=' + target + '; release', stats.serial)
+  if(signed)signed.accept(stats.serial)
   if (mode === 'check') return
 
   let reloadSeconds = old.reloadSeconds || 0

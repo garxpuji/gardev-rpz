@@ -1,6 +1,6 @@
 'use strict'
 const fs=require('fs'),path=require('path'),crypto=require('crypto')
-const {verify}=require('../lib/public.cjs')
+const {inspect}=require('../lib/public.cjs')
 const {download,digest}=require('../lib/io.cjs')
 const policy=require('../config/redistribution.json')
 const repo='garxpuji/gardev-rpz'
@@ -19,7 +19,7 @@ function main(){
   const doc=JSON.parse(fs.readFileSync(manifest)),key=fs.readFileSync('config/release.pem')
   const files=[]
   for(const kind of ['regular','base','threats']){
-    const row=verify(doc,repo,kind,key)
+    const row=inspect(doc,repo,kind,key)
     const dir=path.join(root,row.tag)
     fs.mkdirSync(dir)
     function copy(name,hash,max=150000000){

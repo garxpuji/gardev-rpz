@@ -95,7 +95,7 @@ async function update(k,init) {
   if (init ? old || fs.existsSync(dst) : !old || !fs.existsSync(dst)) throw Error('Unexpected zone state')
   if (!init && serial(name)!==old.serial) throw Error('Active zone drift')
   if(!init)capacity(k)
-  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,k,dry?process.cwd():root)
+  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,k,root,dry)
   const base=signed || process.env.GARDEV_BASE_URL || source(k)
   function phase(n) {
     if(k==='threats' && process.env.GARDEV_PHASE) fs.writeFileSync(process.env.GARDEV_PHASE,String(n))
@@ -128,6 +128,7 @@ async function update(k,init) {
     ...['allow.txt','block.txt'].map(f=>[sums.get(f),digest(root+'/'+f)]),digest(__filename),
     ...['registry','quality','policy','io','reliability'].map(f=>digest(require.resolve('./lib/'+f+'.cjs'))),digest(require.resolve('./config/feeds.json'))])
   if(old && old.inputs===inputs && digest(dst)===old.zone && digest(root+'/'+k+'.names')===old.namesHash) {
+    if(signed)signed.accept(stats.serial)
     if(!dry){
       Object.assign(old,{checked:now(),success:1,changed:0,release:stats.serial,freshness,fetched,
         skipped:(old.skipped||0)+1,deferred:0,quarantine:null})
@@ -174,6 +175,7 @@ async function update(k,init) {
   const z={...old,inputs,namesHash,target,deferred:0,quarantine:null,skipped:(old?.skipped||0)+Number(!changed),hash,serial:next,release:stats.serial,count:n,selective,exceptions:[...policy.exceptions],review:policy.review,
     freshness,fetched,success:1,changed:+changed,checked:now()}
   s[k]=z;s.last=k
+  if(signed)signed.accept(stats.serial)
   if(dry) {
     console.log(JSON.stringify({zone:k,changed,release:stats.serial,count:n,delta:n-old.count,selective,review:z.review.length}))
     return
