@@ -96,7 +96,7 @@ jobs:
           jq -r '"Feed status: " + .health + " | Stale: " + (.staleCategories | join(", "))' dist/statistics.json > release.md
           cat SOURCES.md >> release.md
           cat dist/THIRD-PARTY-NOTICES.txt >> release.md
-          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Gardev RPZ v2.6.5 - $(date -u '+%F %R UTC')" --notes-file release.md dist/*
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Gardev RPZ v2.6.6 - $(date -u '+%F %R UTC')" --notes-file release.md dist/*
           gh release edit "$tag" --draft=false --latest
           keep="${RETENTION_RELEASES:-12}"
           if [[ "$keep" =~ ^[0-9]+$ ]] && (( keep >= 2 )); then

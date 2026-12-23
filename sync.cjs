@@ -228,7 +228,9 @@ async function sync() {
   if (typeof cfg.wildcard !== 'boolean') throw Error('wildcard must be boolean')
 
   const base = (process.env.GARDEV_BASE_URL || ('https://github.com/' + cfg.repository + '/releases/latest/download/')).replace(/\/?$/, '/')
+  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,'regular',root)
   const fetchRemote = (url, out, max) => {
+    if(signed)return signed(url.slice(base.length),out,max,out==='sums'?null:sums.get(out))
     if (url.startsWith('file://')) fs.copyFileSync(new URL(url), out)
     else download(url, out, max)
   }

@@ -88,13 +88,15 @@ async function update(k,init) {
   const s=state(), old=s[k]
   if (init ? old || fs.existsSync(dst) : !old || !fs.existsSync(dst)) throw Error('Unexpected zone state')
   if (!init && serial(name)!==old.serial) throw Error('Active zone drift')
-  const base=process.env.GARDEV_BASE_URL || source(k)
+  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,k,root)
+  const base=signed || process.env.GARDEV_BASE_URL || source(k)
   function phase(n) {
     if(k==='threats' && process.env.GARDEV_PHASE) fs.writeFileSync(process.env.GARDEV_PHASE,String(n))
   }
   function get(n,max=150000000) {
     phase(1)
-    if(base.startsWith('file://')) fs.copyFileSync(new URL(n,base),n)
+    if(signed)signed(n,n,max,n==='SHA256SUMS'?null:sums.get(n))
+    else if(base.startsWith('file://')) fs.copyFileSync(new URL(n,base),n)
     else download(base+n,n,max)
     phase(2)
     if(n!=='SHA256SUMS' && digest(n)!==sums.get(n)) throw Error('Checksum '+n)
@@ -125,7 +127,7 @@ async function update(k,init) {
     unpack(path+'.gz',path)
     const n=count(path)
     if(n!==m.total)throw Error('Count mismatch')
-    guard(n,feeds[cat].min,old?.freshness[cat].total,feeds[cat].minRatio,feeds[cat].maxRatio)
+    guard(n,process.env.GARDEV_FIXTURE==='1' && typeof base==='string' && base.startsWith('file://')?1:feeds[cat].min,old?.freshness[cat].total,feeds[cat].minRatio,feeds[cat].maxRatio)
     freshness[cat]={sources:[...m.sources,...(m.supplements||[])],total:n,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
   }
   for(const f of ['allow.txt','block.txt'])get(f,5000000)

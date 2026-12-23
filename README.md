@@ -1,4 +1,4 @@
-# Gardev RPZ v2.6.5
+# Gardev RPZ v2.6.6
 
 [Panduan BIND pendamping, rollback dan baseline Grafana](monitoring/README.md)
 

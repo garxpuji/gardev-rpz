@@ -1,0 +1,53 @@
+name: Public installation
+on:
+  push:
+    paths: ['install.sh','bin/**','lib/**','config/release.pem','sync.cjs','split.cjs','test/public*','.github/workflows/public.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fresh:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ['debian:13','ubuntu:24.04']
+    runs-on: ubuntu-latest
+    container: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git nodejs bind9 bind9-utils dnsutils curl ca-certificates systemd gzip util-linux
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Installer and signature tests
+        run: bash test/public.sh
+      - name: Clean client with public signed assets
+        if: github.repository == 'garxpuji/gardev-rpz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /run/named /var/backups
+          chown bind:bind /run/named
+          named -u bind -4 -n 2 -g > /tmp/client.log 2>&1 &
+          for i in {1..30};do if rndc status;then break;fi;sleep 1;done
+          rndc status
+          # This container has no systemd PID 1. Validate units and emulate only the manager calls.
+          mkdir -p /tmp/manager
+          printf '#!/bin/bash\ncase "$1" in daemon-reload|enable|disable|stop) exit 0;; *) exit 2;;esac\n' >/tmp/manager/systemctl
+          chmod +x /tmp/manager/systemctl
+          sed -i 's@export PATH=/usr@export PATH=/tmp/manager:/usr@' install.sh bin/activate.sh uninstall.sh
+          bash install.sh --mode client --profile security --activate
+          named-checkconf -z
+          rndc zonestatus gardev-rpz
+          bash install.sh --mode monitoring
+          sha256sum /etc/bind/gardev-rpz/{allow.txt,block.txt,local.json} >/tmp/state
+          bash install.sh --upgrade
+          sha256sum -c /tmp/state
+          gardev-rpz check
+          gardev-rpz update
+          gardev-rpz status
+          test -s /var/lib/prometheus/node-exporter/gardev_rpz.prom
+          systemd-analyze verify /etc/systemd/system/gardev-rpz.{service,timer}

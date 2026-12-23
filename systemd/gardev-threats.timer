@@ -2,6 +2,7 @@
 Description=Refresh GarDev Threats every 30 minutes
 [Timer]
 OnCalendar=*-*-* *:15,45:00 UTC
+RandomizedDelaySec=90
 AccuracySec=1s
 Persistent=true
 [Install]
