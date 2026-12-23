@@ -18,7 +18,7 @@ if named-checkzone -f raw gardev-rpz trial; then exit 1; fi
 
 mkdir client mock
 export GARDEV_ROOT="$PWD/client" GARDEV_FIXTURE=1
-echo '{"profile":"family","format":"raw","qualityPolicy":true,"target":"."}' >client/local.json
+echo '{"profile":"family","format":"raw","qualityPolicy":true,"target":".","protectedDomains":["isp.example"]}' >client/local.json
 touch client/{allow,block}.txt
 export GARDEV_BASE_URL="file://$PWD/base-dist/"
 node split.cjs init base
@@ -44,6 +44,19 @@ echo >>dist/statistics.json
 (cd dist; sed -i '/  statistics.json$/d' SHA256SUMS; sha256sum statistics.json >>SHA256SUMS)
 node split.cjs update threats
 node -e 'if(require("./client/split.json").threats.skipped!==1)process.exit(1)'
+# Verify local protectedDomains quarantines matching threats candidate.
+cp -a dist protected-dist
+node -e 'const fs=require("fs"),zlib=require("zlib"),crypto=require("crypto");
+const d="protected-dist"; const gz=zlib.gzipSync("malware.example\nportal.isp.example\nshared.example\n");
+fs.writeFileSync(d+"/malware.txt.gz",gz);
+const h=crypto.createHash("sha256").update(gz).digest("hex");
+const s=JSON.parse(fs.readFileSync(d+"/statistics.json","utf8"));
+s.serial+=1; s.categories.malware.sha256=h; s.categories.malware.total=3;
+fs.writeFileSync(d+"/statistics.json",JSON.stringify(s,null,2)+"\n");
+const sums=fs.readdirSync(d).filter(f=>f!=="SHA256SUMS").sort().map(f=>crypto.createHash("sha256").update(fs.readFileSync(d+"/"+f)).digest("hex")+"  "+f).join("\n")+"\n";
+fs.writeFileSync(d+"/SHA256SUMS",sums)'
+if GARDEV_BASE_URL="file://$PWD/protected-dist/" node split.cjs update threats; then exit 1; fi
+grep -q 'Protected service matched' client/quarantine-threats.json
 echo broken >>dist/statistics.json
 if node split.cjs update threats; then exit 1; fi
 grep -q Checksum client/quarantine-threats.json

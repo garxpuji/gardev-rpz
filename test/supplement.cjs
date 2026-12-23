@@ -4,6 +4,9 @@ const { protectedName, parse, exclusions } = require('../lib/supplement.cjs')
 const lists = { popular: new Set(['guard.io', 'lynk.id']), suffix: new Set(['pages.dev']), stars: new Set(['ck']) }
 for (const name of ['pages.dev','www.pages.dev','test.ck','guard.io','www.lynk.id','ulm.ac.id','a.desa.id','x.gov','foo.sch.id','a.polri.id'])
   assert(protectedName(name, lists), name)
+assert(protectedName('isp.example', lists, ['isp.example']))
+assert(protectedName('sub.isp.example', lists, ['isp.example']))
+assert(!protectedName('notisp.example', lists, ['isp.example']))
 assert.throws(() => exclusions('1,google.com', 'com'))
 const tld = new Set(['com','io','id'])
 const feed = { min: 1, max: 2 }

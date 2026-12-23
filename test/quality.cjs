@@ -1,11 +1,12 @@
 'use strict'
 const assert = require('node:assert/strict')
-const { decide } = require('../lib/quality.cjs')
+const { decide, localProtected } = require('../lib/quality.cjs')
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path')
 const hospital = 'rsup-drsitanala.go.id'
 const bet = 'bet365.com'
 const both = ['trustpositif', 'gambling']
-function test(name, sources, allow = [], block = [], target = 'redirect.example.') {
-  return decide(new Map([[name, new Set(sources)]]), new Set(allow), new Set(block), target)
+function test(name, sources, allow = [], block = [], target = 'redirect.example.', extra = []) {
+  return decide(new Map([[name, new Set(sources)]]), new Set(allow), new Set(block), target, extra)
 }
 assert(test(bet, both).wildcard.has(bet))
 for (const d of ['r2.dev', 'firm.in', 'mybluehost.me', 'other.com', 'test.sch.id', 'ulm.ac.id'])
@@ -35,4 +36,16 @@ for (const record of Object.values(registry.records)) {
     assert(!registry.normal.includes(d))
     assert(!test(d, ['malware']).review.length)
   }
+}
+assert.equal(test('isp.example', ['malware'], [], [], 'redirect.example.', ['isp.example']).review[0].critical, true)
+assert.equal(test('portal.isp.example', ['malware'], [], [], 'redirect.example.', ['isp.example']).review[0].critical, true)
+assert.equal(test('notisp.example', ['malware'], [], [], 'redirect.example.', ['isp.example']).review.length, 0)
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gardev-prot-'))
+try {
+  fs.writeFileSync(path.join(tmpDir, 'protected.txt'), '# local\nResolver.Example.\n')
+  assert.deepEqual(localProtected({ protectedDomains: ['ISP.Example'] }, tmpDir), ['isp.example', 'resolver.example'])
+  assert.throws(() => localProtected({ protectedDomains: 'isp.example' }, tmpDir), /Invalid protectedDomains/)
+  assert.throws(() => localProtected({ protectedDomains: ['not a domain'] }, tmpDir), /Invalid protected domain/)
+} finally {
+  fs.rmSync(tmpDir, { recursive: true })
 }

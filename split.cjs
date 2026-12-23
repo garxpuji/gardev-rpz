@@ -3,7 +3,7 @@
 const fs = require('node:fs')
 const {run, download, digest, json, save, unpack, rm, count, sort, rules, scan, zone} = require('./lib/io.cjs')
 const {guard, targetName} = require('./lib/policy.cjs')
-const {assess} = require('./lib/quality.cjs')
+const {assess, localProtected} = require('./lib/quality.cjs')
 const {normal} = require('./lib/registry.cjs')
 const {resources,busy,audit,inspect}=require('./lib/reliability.cjs')
 const feeds = require('./config/feeds.json')
@@ -116,6 +116,7 @@ async function update(k,init) {
      !(stats.normalControls>=500) || stats.familyAudit.criticalMatches!==0 || !Number.isSafeInteger(stats.serial) ||
      stats.serial<(old?.release||0) || stats.serial>now()+300 || now()-stats.serial>maxAge) throw Error('Rejected snapshot '+k)
   const target=targetName(cfg.target)
+  const extraProtected=localProtected(cfg,root)
   const freshness={}
   for(const cat of cats) {
     const m=stats.categories[cat]
@@ -124,7 +125,7 @@ async function update(k,init) {
     freshness[cat]={evidence:m.evidence,sha256:m.sha256,sources:[...m.sources,...(m.supplements||[])],total:m.total,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
   }
   const fetched=Math.min(...Object.values(freshness).map(c=>c.fetched))
-  const inputs=JSON.stringify([target,...cats.map(c=>[stats.categories[c].sha256,stats.categories[c].total]),
+  const inputs=JSON.stringify([target,extraProtected,...cats.map(c=>[stats.categories[c].sha256,stats.categories[c].total]),
     ...['allow.txt','block.txt'].map(f=>[sums.get(f),digest(root+'/'+f)]),digest(__filename),
     ...['registry','quality','policy','io','reliability'].map(f=>digest(require.resolve('./lib/'+f+'.cjs'))),digest(require.resolve('./config/feeds.json'))])
   if(old && old.inputs===inputs && digest(dst)===old.zone && digest(root+'/'+k+'.names')===old.namesHash) {
@@ -156,7 +157,7 @@ async function update(k,init) {
     if(localBlock.has(d))throw Error('Protected local allow/block conflict')
     allow.add(d)
   }
-  const policy=assess(cats,allow,block,target)
+  const policy=assess(cats,allow,block,target,extraProtected)
   if(policy.review.some(r=>r.critical))throw Error('Protected service matched')
   const selective=[...policy.wildcard].sort()
   for(const d of policy.exceptions)allow.add(d)
@@ -165,7 +166,7 @@ async function update(k,init) {
   sort([...cats.map(c=>c+'.txt'),'extra'],'merged')
   fs.writeFileSync('allow', [...allow].map(d=>d+'\n').join(''))
   run('bash',['-ec','grep -Fvx -f allow merged'],'names')
-  audit('names',selective)
+  audit('names',selective,extraProtected)
   const n=count('names')
   guard(n,1,old?.count,0.6,1.65)
   const namesHash=digest('names')

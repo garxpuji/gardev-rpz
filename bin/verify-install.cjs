@@ -24,5 +24,5 @@ for(const pkg of ['nodejs','bind9','bind9-utils','bind9-dnsutils','curl','coreut
  if(result.status===0)components.push({type:'application',name:pkg,version:result.stdout})
 }
 console.log(JSON.stringify({bomFormat:'CycloneDX',specVersion:'1.5',version:1,
- metadata:{component:{type:'application',name:'gardev-rpz',version:'2.7.0',properties:[{name:'git:commit',value:commit}]}},
+ metadata:{component:{type:'application',name:'gardev-rpz',version:'2.7.1',properties:[{name:'git:commit',value:commit}]}},
  components},null,2))

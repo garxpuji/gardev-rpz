@@ -1,4 +1,8 @@
-# GarDev RPZ 2.7.0
+# GarDev RPZ 2.7.1
+
+## Domain terlindungi lokal (opsional)
+
+Operator ISP atau instansi dapat melindungi domain infrastruktur internal (termasuk seluruh subdomainnya) tanpa mengubah kode repositori dengan menambahkan array `protectedDomains` di `local.json` (misalnya `"protectedDomains": ["isp.example", "resolver.example"]`) dan/atau berkas `protected.txt` (satu domain per baris) di direktori data GarDev. Kandidat pembaruan yang mencoba memblokir domain tersebut atau wildcard yang menutupinya akan otomatis ditolak dan dikarantina.
 
 ## Mengaktifkan pengamatan opsional
 

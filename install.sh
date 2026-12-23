@@ -12,7 +12,7 @@ interactive=0 activate=0 plan=0
 die(){ echo "$*" >&2; exit 1; }
 if (($#==0));then
   interactive=1
-  echo 'GarDev RPZ 2.7.0 | Public Ready'
+  echo 'GarDev RPZ 2.7.1 | Public Ready'
   PS3='Mode > '
   select mode in client isp publisher monitoring upgrade uninstall;do [[ -n $mode ]] && break;done
 elif [[ $1 != -* ]];then
@@ -113,8 +113,10 @@ copy_code(){
    install -m644 config/release.pem "$lib/config/"
  else die 'Review verification key change manually';fi
  install -m644 split.cjs sync.cjs "$lib/"
- for f in watch.py publisher.py; do
-   if [[ $mode == upgrade && -e "$lib/$f" ]]; then install -m644 "monitoring/$f" "$lib/"; fi
+ for f in watch.py publisher.py route.sh; do
+   if [[ $mode == upgrade && -e "$lib/$f" ]]; then
+     if [[ $f == *.sh ]]; then install -m755 "monitoring/$f" "$lib/"; else install -m644 "monitoring/$f" "$lib/"; fi
+   fi
  done
  install -m755 bin/gardev-rpz /usr/local/sbin/gardev-rpz
 }

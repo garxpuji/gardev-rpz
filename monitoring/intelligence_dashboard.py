@@ -1,4 +1,5 @@
 from dashboard import dashboard,panels,panel,host,ok,bad,json,Path
+panels.clear()
 cat=host+' / {{category}}'
 zone=host+' / {{zone}}'
 slot=cat+' #{{slot}}'

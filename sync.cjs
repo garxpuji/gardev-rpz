@@ -4,7 +4,7 @@ const { guard, select, targetName } = require('./lib/policy.cjs')
 const { run, download, digest, json, save, unpack, rm, count, sort, rules, scan, zone } = require('./lib/io.cjs')
 const profiles = require('./config/profiles.json'), feeds = require('./config/feeds.json')
 
-const { assess } = require('./lib/quality.cjs')
+const { assess, localProtected } = require('./lib/quality.cjs')
 const root = process.env.GARDEV_ROOT || '/etc/bind/gardev-rpz'
 const cfg = json(root + '/local.json')
 const dst = root + '/rpz.zone', state = root + '/state.json', zoneConf = root + '/zone.conf'
@@ -280,7 +280,8 @@ async function sync() {
 
   if (cfg.qualityPolicy !== undefined && typeof cfg.qualityPolicy !== 'boolean') throw Error('Invalid qualityPolicy')
   if (cfg.qualityPolicy && cfg.wildcard) throw Error('Selective policy conflicts with global wildcard')
-  const policy = cfg.qualityPolicy ? assess(cats, allow, block, target) : null
+  const extraProtected = localProtected(cfg, root)
+  const policy = cfg.qualityPolicy ? assess(cats, allow, block, target, extraProtected) : null
   const selective = policy ? [...policy.wildcard].sort() : []
   const exceptions = policy && ['trustpositif', 'malware', 'phishing'].every(k => cats.includes(k))
     ? [...policy.exceptions].sort() : []

@@ -17,1318 +17,6 @@
   "panels": [
     {
       "id": 1,
-      "title": "Indeks aktif",
-      "type": "stat",
-      "description": "1 jika kedua indeks sesuai dengan state dan sinkronisasi berhasil.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "red"
-              },
-              {
-                "value": 1,
-                "color": "green"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "min by(instance)(gardev_index_ok)",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 2,
-      "title": "Probe gagal",
-      "type": "stat",
-      "description": "Enam pemeriksaan melalui UDP dan TCP.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "green"
-              },
-              {
-                "value": 1,
-                "color": "red"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(instance)(1-gardev_probe_success)",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "title": "Usia telemetry",
-      "type": "stat",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "green"
-              },
-              {
-                "value": 150,
-                "color": "orange"
-              },
-              {
-                "value": 240,
-                "color": "red"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "time()-gardev_watch_timestamp_seconds",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 4,
-      "title": "Domain unik",
-      "type": "stat",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "gardev_rpz_domains_total",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 5,
-      "title": "Usia sumber Threats",
-      "type": "stat",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 8,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "green"
-              },
-              {
-                "value": 4500,
-                "color": "orange"
-              },
-              {
-                "value": 7200,
-                "color": "red"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "time()-gardev_rpz_zone_fetched{zone=\"threats\"}",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 6,
-      "title": "Usia sumber Base",
-      "type": "stat",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 4,
-        "w": 8,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "green"
-              },
-              {
-                "value": 32400,
-                "color": "orange"
-              },
-              {
-                "value": 86400,
-                "color": "red"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "time()-gardev_rpz_zone_fetched{zone=\"base\"}",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 7,
-      "title": "Selisih serial rilis",
-      "type": "stat",
-      "description": "Selisih sementara wajar saat update bergiliran.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 4,
-        "w": 8,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "green"
-              },
-              {
-                "value": 1,
-                "color": "orange"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "max by(zone)(gardev_rpz_zone_release)-min by(zone)(gardev_rpz_zone_release)",
-          "legendFormat": "{{zone}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 8,
-      "title": "SERVFAIL terhadap semua jawaban",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "100*rate(gardev_bind_servfail_total[5m])/clamp_min(rate(gardev_bind_answers_total[5m]),0.001)",
-          "legendFormat": "{{instance}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 9,
-      "title": "Timeout resolver per detik",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "rate(gardev_bind_timeouts_total[5m])",
-          "legendFormat": "{{instance}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 10,
-      "title": "Latensi probe terlama",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "max by(instance,transport)(gardev_probe_seconds)",
-          "legendFormat": "{{instance}} \u00b7 {{transport}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 11,
-      "title": "Probe gagal per layanan",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "max by(instance,check)(1-gardev_probe_success)",
-          "legendFormat": "{{instance}} \u00b7 {{check}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 12,
-      "title": "Pemblokiran per zona",
-      "type": "timeseries",
-      "description": "Estimasi 10 menit dari journal. Kueri loopback dikecualikan.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(instance,zone)(increase(gardev_policy_rewrites_total[10m]))",
-          "legendFormat": "{{instance}} \u00b7 {{zone}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 13,
-      "title": "Pemblokiran per kategori",
-      "type": "timeseries",
-      "description": "Satu kategori per kecocokan. Prioritas adult, gambling, TrustPositif atau phishing, malware, cryptomining.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(category)(increase(gardev_policy_rewrites_total[10m]))",
-          "legendFormat": "{{category}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 14,
-      "title": "Durasi reload terakhir",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 32,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "gardev_rpz_zone_reload_seconds",
-          "legendFormat": "{{instance}} \u00b7 {{zone}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 15,
-      "title": "Jumlah nama aktif per zona",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 32,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "gardev_rpz_zone_count",
-          "legendFormat": "{{instance}} \u00b7 {{zone}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 16,
-      "title": "Nama eksklusif per sumber",
-      "type": "bargauge",
-      "description": "Eksklusif dalam kanal Base atau Threats. Menggunakan angka terbesar di antara resolver.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 40,
-        "w": 12,
-        "h": 12
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "max by(category,source,slot)(gardev_source_exclusive)",
-          "legendFormat": "{{category}} \u00b7 {{source}} #{{slot}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 17,
-      "title": "Baris ditolak saat normalisasi",
-      "type": "bargauge",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 40,
-        "w": 12,
-        "h": 12
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "max by(category,source,slot)(gardev_source_rejected)",
-          "legendFormat": "{{category}} \u00b7 {{source}} #{{slot}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 18,
-      "title": "Kandidat institusi per kategori",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 52,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "gardev_review_domains",
-          "legendFormat": "{{instance}} \u00b7 {{category}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 19,
-      "title": "Perubahan kandidat selama satu jam",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 52,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "increase(gardev_review_changes_total[1h])",
-          "legendFormat": "{{instance}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 20,
-      "title": "Kategori dari mirror",
-      "type": "stat",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 60,
-        "w": 8,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(instance)(gardev_feed_mirror)",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 21,
-      "title": "Journal parsial",
-      "type": "stat",
-      "description": "Sampel dapat terpotong akibat jeda monitor atau batas log.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 60,
-        "w": 8,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "green"
-              },
-              {
-                "value": 1,
-                "color": "red"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "gardev_journal_partial",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 22,
-      "title": "Sinkronisasi terakhir berhasil",
-      "type": "stat",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 60,
-        "w": 8,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "red"
-              },
-              {
-                "value": 1,
-                "color": "green"
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "gardev_rpz_sync_success",
-          "legendFormat": "{{instance}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 23,
-      "title": "Jumlah domain per kategori",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 64,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "gardev_feed_domains",
-          "legendFormat": "{{instance}} \u00b7 {{category}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 24,
-      "title": "Usia konten tanpa perubahan",
-      "type": "timeseries",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 64,
-        "w": 12,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "time()-gardev_rpz_category_unchanged_since_seconds",
-          "legendFormat": "{{instance}} \u00b7 {{category}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 25,
       "title": "Observasi saja (1 = aktif)",
       "type": "stat",
       "description": "",
@@ -1338,7 +26,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 96,
+        "y": 0,
         "w": 12,
         "h": 8
       },
@@ -1390,7 +78,7 @@
       ]
     },
     {
-      "id": 26,
+      "id": 2,
       "title": "Usia observasi",
       "type": "stat",
       "description": "",
@@ -1400,7 +88,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 96,
+        "y": 0,
         "w": 12,
         "h": 8
       },
@@ -1452,7 +140,7 @@
       ]
     },
     {
-      "id": 27,
+      "id": 3,
       "title": "Nama eksklusif per sumber",
       "type": "timeseries",
       "description": "",
@@ -1462,7 +150,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 104,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -1503,7 +191,7 @@
       ]
     },
     {
-      "id": 28,
+      "id": 4,
       "title": "Baris ditolak saat parsing",
       "type": "timeseries",
       "description": "",
@@ -1513,7 +201,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 104,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -1554,7 +242,7 @@
       ]
     },
     {
-      "id": 29,
+      "id": 5,
       "title": "Penerimaan sumber pada rilis teramati",
       "type": "timeseries",
       "description": "Sampel rilis lokal sejak aktivasi. Tidak mengukur uptime.",
@@ -1564,7 +252,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 112,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -1605,7 +293,7 @@
       ]
     },
     {
-      "id": 30,
+      "id": 6,
       "title": "Sumber dilewati atau kosong",
       "type": "timeseries",
       "description": "",
@@ -1615,7 +303,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 112,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -1656,7 +344,7 @@
       ]
     },
     {
-      "id": 31,
+      "id": 7,
       "title": "Masuk dalam 24 jam",
       "type": "timeseries",
       "description": "",
@@ -1666,7 +354,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 120,
+        "y": 24,
         "w": 12,
         "h": 8
       },
@@ -1707,7 +395,7 @@
       ]
     },
     {
-      "id": 32,
+      "id": 8,
       "title": "Keluar dalam 24 jam",
       "type": "timeseries",
       "description": "",
@@ -1717,7 +405,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 120,
+        "y": 24,
         "w": 12,
         "h": 8
       },
@@ -1758,7 +446,7 @@
       ]
     },
     {
-      "id": 33,
+      "id": 9,
       "title": "Absen dari kategori",
       "type": "timeseries",
       "description": "",
@@ -1768,7 +456,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 128,
+        "y": 32,
         "w": 12,
         "h": 8
       },
@@ -1809,7 +497,7 @@
       ]
     },
     {
-      "id": 34,
+      "id": 10,
       "title": "Absen melewati batas tinjauan",
       "type": "timeseries",
       "description": "",
@@ -1819,7 +507,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 128,
+        "y": 32,
         "w": 12,
         "h": 8
       },
@@ -1860,7 +548,7 @@
       ]
     },
     {
-      "id": 35,
+      "id": 11,
       "title": "Kandidat tinjauan institusi",
       "type": "timeseries",
       "description": "",
@@ -1870,7 +558,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 136,
+        "y": 40,
         "w": 12,
         "h": 8
       },
@@ -1911,7 +599,7 @@
       ]
     },
     {
-      "id": 36,
+      "id": 12,
       "title": "Jumlah sampel per sumber",
       "type": "timeseries",
       "description": "",
@@ -1921,7 +609,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 136,
+        "y": 40,
         "w": 12,
         "h": 8
       },

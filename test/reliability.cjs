@@ -18,6 +18,10 @@ try {
   assert.throws(()=>audit('names',[]),/Protected control/)
   fs.writeFileSync('names','bad.example\n')
   assert.throws(()=>audit('names',['go.id']),/Protected wildcard/)
-  audit('names',['bet365.com'])
+  audit('names',['bet365.com'],['isp.example'])
+  fs.writeFileSync('names','portal.isp.example\n')
+  assert.throws(()=>audit('names',[],['isp.example']),/Protected control/)
+  fs.writeFileSync('names','bad.example\n')
+  assert.throws(()=>audit('names',['isp.example'],['isp.example']),/Protected wildcard/)
   console.log(sample.length,'unique normal controls')
 }finally{process.chdir(cwd);fs.rmSync(tmp,{recursive:true})}

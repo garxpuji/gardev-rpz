@@ -2,6 +2,11 @@
 
 All notable changes to **GarDev RPZ** are documented here.
 
+## v2.7.1 — Local Protected Domains & Clean Source Intelligence Dashboard
+- Added opt-in local protected domain guardrails via `protectedDomains` in `local.json` and/or `protected.txt` in the GarDev data directory (`lib/quality.cjs`, `lib/reliability.cjs`, `split.cjs`, `sync.cjs`) plus `GARDEV_PROTECTED_DOMAINS` in `lib/supplement.cjs`, so operators can protect internal infrastructure domains (exact and subdomains) without modifying tracked repository files.
+- Fixed `monitoring/intelligence_dashboard.py` missing `panels.clear()` before generating `monitoring/source-intelligence.json` (12 clean Source Intelligence panels instead of 36 panels duplicating `grafana.json`).
+- Updated `install.sh --upgrade` to also refresh `route.sh` (mode `0755`) when already installed in `/usr/local/lib/gardev-rpz`.
+
 ## v2.7.0 — Domain Intelligence & Observe-Only Aging
 - Added read-only policy history & aging collector (`monitoring/intelligence.py`, `systemd/gardev-intelligence.{service,timer}`) running strictly in **observe-only** mode (`gardev_aging_observe_only = 1`), without modifying active RPZ policies or invoking BIND controls.
 - Added NOC CLI commands: `gardev-rpz history <domain>`, `gardev-rpz reputation <domain>`, `gardev-rpz review`, `gardev-rpz distribution-status`, `gardev-rpz mirror-status`, `gardev-rpz verify`, and `gardev-rpz benchmark`.
