@@ -7,7 +7,7 @@ def add(title,query,legend=host,unit='short',desc='',limits=None):
     panel(title,query,legend,n%2*12,n//2*8,unit=unit,kind='stat' if limits else 'timeseries',desc=desc,limits=limits)
 def save(slug,title):
     dashboard.update(uid='gardev-'+slug+'-270',title='GarDev RPZ - '+title)
-    Path(__file__).with_name(slug+'.json').write_text(json.dumps(dashboard,indent=2)+'\n',encoding='utf8')
+    Path(__file__).with_name(slug+'.json').write_text(json.dumps(dashboard,indent=2)+'\n',encoding='utf8',newline='\n')
     panels.clear()
 
 add('Observasi saja (1 = aktif)','gardev_aging_observe_only',limits=ok)

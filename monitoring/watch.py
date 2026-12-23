@@ -11,7 +11,15 @@ PORT = os.getenv('GARDEV_PORT', '53')
 POLICY = {'base': ['adult','gambling','trustpositif'], 'threats':['phishing','malware','cryptomining']}
 NAMES = {'gardev-rpz':'base','gardev-threats':'threats'}
 MATCH = re.compile(r'rpz QNAME Local-Data rewrite ([a-z0-9_.-]+)/[^ ]+ via [^ ]+\.(gardev-rpz|gardev-threats)\.?$',re.I)
-TARGET = 'lamanlabuh.resolver.net.id.'
+def resolve_target():
+    raw = os.getenv('GARDEV_TARGET', '').strip()
+    if not raw and (ROOT/'local.json').exists():
+        try: raw = str(json.loads((ROOT/'local.json').read_text()).get('target', '.')).strip()
+        except (OSError, ValueError): raw = '.'
+    raw = raw or '.'
+    return raw if raw in ('.', 'nodata', 'drop') else raw.rstrip('.') + '.'
+
+TARGET = resolve_target()
 
 def contains(data, key):
     low, high = 0, len(data)
@@ -45,6 +53,11 @@ def indicator(cat):
     raise ValueError('No exclusive indicator for '+cat)
 
 def jobs():
+    if TARGET == '.':
+        return [('normal','bri.co.id','A',None),('wildcard','probe.bet365.com','A','NXDOMAIN'),
+                ('safesearch','google.com','CNAME','forcesafesearch.google.com.'),
+                ('malware',indicator('malware'),'A','NXDOMAIN'),('phishing',indicator('phishing'),'A','NXDOMAIN'),
+                ('hospital','rsup-drsitanala.go.id','A',None)]
     return [('normal','bri.co.id','A',None),('wildcard','probe.bet365.com','CNAME',TARGET),
             ('safesearch','google.com','CNAME','forcesafesearch.google.com.'),
             ('malware',indicator('malware'),'CNAME',TARGET),('phishing',indicator('phishing'),'CNAME',TARGET),
@@ -58,9 +71,13 @@ def probe(job):
         p = subprocess.run(['dig','@127.0.0.1','-p',PORT,name,kind,'+tcp' if tcp else '+notcp',
                  '+tries=1','+time=2','+noall','+answer','+comments'],capture_output=True,text=True,timeout=4)
         raw=p.stdout+p.stderr
-        answers = [l.split() for l in p.stdout.splitlines() if l.startswith(name+'.')]
-        valid = any(len(l)>=5 and l[3]==kind and (not expected or l[4]==expected) for l in answers)
-        result = 'timeout' if 'timed out' in p.stdout+p.stderr else 'servfail' if 'status: SERVFAIL' in p.stdout else 'ok' if not p.returncode and 'status: NOERROR' in p.stdout and valid else 'wrong'
+        if expected == 'NXDOMAIN':
+            valid = 'status: NXDOMAIN' in p.stdout
+            result = 'timeout' if 'timed out' in raw else 'servfail' if 'status: SERVFAIL' in p.stdout else 'ok' if not p.returncode and valid else 'wrong'
+        else:
+            answers = [l.split() for l in p.stdout.splitlines() if l.startswith(name+'.')]
+            valid = any(len(l)>=5 and l[3]==kind and (not expected or l[4]==expected) for l in answers)
+            result = 'timeout' if 'timed out' in raw else 'servfail' if 'status: SERVFAIL' in p.stdout else 'ok' if not p.returncode and 'status: NOERROR' in p.stdout and valid else 'wrong'
     except subprocess.TimeoutExpired as exc:
         raw=(exc.stdout or b'').decode(errors='replace')+(exc.stderr or b'').decode(errors='replace')
         result='timeout'

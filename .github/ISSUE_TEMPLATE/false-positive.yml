@@ -1,0 +1,50 @@
+name: False Positive / Domain Review
+description: Report a legitimate domain that is unexpectedly blocked by GarDev RPZ
+title: "[False Positive]: "
+labels: ["domain-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to report a legitimate domain blocked by a GarDev RPZ feed.
+        For immediate local relief on your own resolver, add the domain to `/etc/bind/gardev-rpz/allow.txt` and run `sudo gardev-rpz check && sudo gardev-rpz update`.
+  - type: input
+    id: domain
+    attributes:
+      label: Domain name
+      placeholder: example.co.id
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Affected category (if known)
+      options:
+        - Unknown
+        - trustpositif
+        - malware
+        - phishing
+        - cryptomining
+        - adult
+        - gambling
+        - ads
+        - tracker
+        - fakenews
+        - doh-bypass
+    validations:
+      required: true
+  - type: textarea
+    id: lookup
+    attributes:
+      label: Output of `gardev-rpz lookup` or `gardev-rpz reputation`
+      description: Please paste the CLI output (no subscriber IPs or query logs).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Verification / Context
+      description: Explain what the domain is used for and any evidence that it is clean or recovered.
+    validations:
+      required: true

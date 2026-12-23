@@ -1,0 +1,38 @@
+name: Bug Report
+description: Report a bug in the GarDev RPZ builder, client, installer, or monitoring tools
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: env
+    attributes:
+      label: OS, BIND9, and Node.js version
+      placeholder: "Debian 13, BIND 9.20.x, Node.js 20.x"
+    validations:
+      required: true
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Installation layout & profile
+      options:
+        - Family (split Base + Threats)
+        - Regular (single zone)
+        - Publisher / Fork Actions
+        - Monitoring / Intelligence
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics (`gardev-rpz health` / logs)
+      description: Paste relevant output (redact any private IPs, tokens, or ACLs).
+      render: text
+    validations:
+      required: false

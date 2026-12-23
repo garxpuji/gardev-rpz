@@ -7,8 +7,13 @@ case "$1" in
     if nft list table ip gardev26 >/dev/null 2>&1; then exit 1; fi
     if nft list chain inet filter_dns input | grep -q gardev26-bridge; then exit 1;fi
     systemctl is-active --quiet gardev-sidecar
+    target=${GARDEV_TARGET:-$(node -e "try{const t=String(require('/etc/bind/gardev-rpz/local.json').target||'.').trim();console.log(t==='.'||t==='nodata'||t==='drop'?t:t.replace(/\.+$/,'')+'.')}catch{console.log('.')}")}
     for proto in +tcp +notcp; do
-      dig @127.0.0.1 -p 15553 probe.bet365.com cname "$proto" +short +time=2 +tries=1 | grep -qxF lamanlabuh.resolver.net.id.
+      if [[ "$target" == "." ]]; then
+        dig @127.0.0.1 -p 15553 probe.bet365.com A "$proto" +time=2 +tries=1 | grep -q 'status: NXDOMAIN'
+      else
+        dig @127.0.0.1 -p 15553 probe.bet365.com cname "$proto" +short +time=2 +tries=1 | grep -qxF "$target"
+      fi
       dig @127.0.0.1 -p 15553 google.com cname "$proto" +short +time=2 +tries=1 | grep -qxF forcesafesearch.google.com.
     done
     nft -f - <<EOF

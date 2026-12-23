@@ -113,6 +113,9 @@ copy_code(){
    install -m644 config/release.pem "$lib/config/"
  else die 'Review verification key change manually';fi
  install -m644 split.cjs sync.cjs "$lib/"
+ for f in watch.py publisher.py; do
+   if [[ $mode == upgrade && -e "$lib/$f" ]]; then install -m644 "monitoring/$f" "$lib/"; fi
+ done
  install -m755 bin/gardev-rpz /usr/local/sbin/gardev-rpz
 }
 if [[ $mode == upgrade ]];then
