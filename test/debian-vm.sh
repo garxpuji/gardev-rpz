@@ -18,7 +18,7 @@ cloud-localds seed.iso user-data
 sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 -display none -serial file:console.log -daemonize -pidfile qemu.pid \
  -drive file="$img",if=virtio,format=qcow2 -drive file=seed.iso,if=virtio,format=raw,readonly=on \
  -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22
-trap 'sudo kill "$(cat qemu.pid)" || true' EXIT
+trap 'sudo kill "$(sudo cat qemu.pid)" || true' EXIT
 guest(){ ssh -o BatchMode=yes -o ConnectTimeout=4 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$work/known" -p2222 -i lab lab@127.0.0.1 "$@"; }
 for i in {1..50};do if guest true 2>/dev/null;then break;fi;sleep 3;done
 guest 'cloud-init status --wait || test $? = 2'

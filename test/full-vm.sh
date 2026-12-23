@@ -9,6 +9,14 @@ apt-get install -y --no-install-recommends nodejs bind9 bind9-utils dnsutils cur
 # Only listen on loopback inside an ephemeral test guest.
 sed -i '/^options {/a\    listen-on { 127.0.0.1; }; listen-on-v6 { none; };' /etc/bind/named.conf.options
 sed -i '/^[[:space:]]*listen-on-v6 { any; };/d' /etc/bind/named.conf.options
+cat >/etc/bind/gardev-test.db <<'ZONE'
+$TTL 60
+@ IN SOA ns.test.invalid. postmaster.test.invalid. ( 1 3600 600 86400 60 )
+@ IN NS ns.test.invalid.
+ns IN A 192.0.2.10
+probe IN A 192.0.2.20
+ZONE
+echo 'zone "test.invalid" { type primary; file "/etc/bind/gardev-test.db"; };' >>/etc/bind/named.conf.local
 named-checkconf
 systemctl enable --now named.service
 rndc reconfig
@@ -26,6 +34,8 @@ sha256sum -c /tmp/data.sha
 systemctl start gardev-rpz.service
 gardev-rpz status
 test -s /var/lib/prometheus/node-exporter/gardev_rpz.prom
-dig @127.0.0.1 localhost A +short |grep -Fx 127.0.0.1
+for proto in +tcp +notcp; do
+ dig @127.0.0.1 probe.test.invalid A "$proto" +norecurse +short |grep -Fx 192.0.2.20
+done
 test "$pid" = "$(systemctl show named -p MainPID --value)"
 echo FULL_VM_OK
