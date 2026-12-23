@@ -46,3 +46,10 @@ class Test265(unittest.TestCase):
         for key in ['ratio_alarm','pattern_suspects','pattern_stale']:
             self.assertIn('PROBLEM',message('dns',key,'1',1))
             self.assertIn('RECOVERY',message('dns',key,'0',1))
+
+    def test_report(self):
+        from publisher_report import distribution
+        self.assertEqual(distribution([]),dict(samples=0))
+        self.assertEqual(distribution([(1,'NaN'),(2,'1.5'),(3,'3.5')])['max'],3.5)
+        from publisher_report import summarize
+        self.assertEqual(summarize([85,176])['median'],130.5)
