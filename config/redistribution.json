@@ -1,0 +1,32 @@
+{
+  "adult": {
+    "license": "GPL-3.0-only",
+    "sources": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw-onlydomains.txt"
+    ],
+    "supplements": []
+  },
+  "gambling": {
+    "license": "GPL-3.0-only",
+    "sources": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/gambling-onlydomains.txt"
+    ],
+    "supplements": [
+      "https://raw.githubusercontent.com/evozifans/judolguard-blocklists/main/blocklist/judol-guard.txt"
+    ]
+  },
+  "fakenews": {
+    "license": "GPL-3.0-only",
+    "sources": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/fake-onlydomains.txt"
+    ],
+    "supplements": []
+  },
+  "doh-bypass": {
+    "license": "GPL-3.0-only",
+    "sources": [
+      "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-onlydomains.txt"
+    ],
+    "supplements": []
+  }
+}

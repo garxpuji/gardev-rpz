@@ -1,0 +1,37 @@
+name: Publish licensed mirror
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Sign public index]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: public-pages
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'garxpuji/gardev-rpz' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node bin/mirror.cjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+  deploy:
+    needs: prepare
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

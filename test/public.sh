@@ -18,4 +18,5 @@ if bash install.sh --mode client --profile security --layout split --plan;then e
 if bash install.sh --mode client --profile security --mirror http://example.org --plan;then exit 1;fi
 node test/public.cjs
 node test/distribution.cjs
+node test/rotation.cjs
 echo PUBLIC_TEST_PASS

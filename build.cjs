@@ -158,6 +158,7 @@ async function main() {
     } finally { rm('rank.zip', 'rank', 'suffix') }
     const notices = fs.readdirSync(root + '/upstream-licenses').sort().map(name =>
       name + '\n' + fs.readFileSync(root + '/upstream-licenses/' + name, 'utf8'))
+    notices.unshift('GarDev RPZ data changes '+new Date().toISOString()+'\nHaGeZi lists under GPL-3.0 https://github.com/hagezi/dns-blocklists modified by filtering, merging, normalization and sorting. See REDISTRIBUTION.md for category restrictions.')
     fs.writeFileSync(dir + 'THIRD-PARTY-NOTICES.txt', notices.join('\n\n'))
   }
   if (fast && !fixture) {
