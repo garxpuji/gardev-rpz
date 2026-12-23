@@ -1,0 +1,12 @@
+[Unit]
+Description=GarDev publisher Telegram relay for Zabbix events
+After=network-online.target mariadb.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/gardev-publisher-alert.py
+StateDirectory=gardev-publisher-alert
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+TimeoutStartSec=55

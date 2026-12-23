@@ -207,6 +207,15 @@ def main():
     changed=prev.get('changes',0)+len(changes)
     zbx['review_changes']=changed
     metric('review_changes_total',changed)
+    if (ROOT/'publisher.json').exists():
+        from publisher import telemetry
+        pub=json.loads((ROOT/'publisher.json').read_text())
+        if 'release' in pub:
+            for key,value in telemetry(pub,now).items():
+                metric(key,value)
+                zbx[key]=value
+        else:
+            zbx['publisher_api']=1
     metric('watch_timestamp_seconds',now)
     atomic(cache,json.dumps(dict(timestamp=now,totals=totals,counts=counts,review=current,changes=changed)))
     atomic(OUT/'gardev_watch.json',json.dumps(zbx))

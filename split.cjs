@@ -89,9 +89,14 @@ async function update(k,init) {
   if (init ? old || fs.existsSync(dst) : !old || !fs.existsSync(dst)) throw Error('Unexpected zone state')
   if (!init && serial(name)!==old.serial) throw Error('Active zone drift')
   const base=process.env.GARDEV_BASE_URL || source(k)
+  function phase(n) {
+    if(k==='threats' && process.env.GARDEV_PHASE) fs.writeFileSync(process.env.GARDEV_PHASE,String(n))
+  }
   function get(n,max=150000000) {
+    phase(1)
     if(base.startsWith('file://')) fs.copyFileSync(new URL(n,base),n)
     else download(base+n,n,max)
+    phase(2)
     if(n!=='SHA256SUMS' && digest(n)!==sums.get(n)) throw Error('Checksum '+n)
   }
   get('SHA256SUMS',200000)
@@ -155,6 +160,7 @@ async function update(k,init) {
       fs.copyFileSync(dst,root+'/previous-'+k+'.zone')
       fs.copyFileSync(root+'/split.json',root+'/previous-'+k+'.json')
     }
+    phase(3)
     protect('begin')
     fs.renameSync('raw',dst)
     const start=Date.now()

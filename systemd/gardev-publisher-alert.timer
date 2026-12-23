@@ -1,0 +1,8 @@
+[Unit]
+Description=Check GarDev Zabbix publisher events
+[Timer]
+OnBootSec=45
+OnUnitActiveSec=30
+AccuracySec=2
+[Install]
+WantedBy=timers.target

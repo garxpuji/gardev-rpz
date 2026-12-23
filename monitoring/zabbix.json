@@ -590,6 +590,147 @@
                 ]
               }
             ]
+          },
+          {
+            "uuid": "fb0cc07e6ace456ca644e687e634605b",
+            "name": "GarDev RPZ · Publisher Threats terlambat lebih dari 50 menit",
+            "key": "gardev.publisher_age",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.publisher_age"
+                ]
+              }
+            ],
+            "units": "s",
+            "triggers": [
+              {
+                "uuid": "3e97c19e38a74630befbdb1a09b6e2c0",
+                "name": "GarDev RPZ · Publisher Threats terlambat lebih dari 50 menit",
+                "expression": "last(/GarDev RPZ 2.6/gardev.publisher_age)>3000",
+                "priority": "WARNING",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "1c424e656128416891008c510abad399",
+            "name": "GarDev RPZ · Build Threats gagal",
+            "key": "gardev.publisher_failed",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.publisher_failed"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "138a3d573b024f8d991d49aae13c5bc3",
+                "name": "GarDev RPZ · Build Threats gagal",
+                "expression": "last(/GarDev RPZ 2.6/gardev.publisher_failed)=1",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "e55b7f5f78a14e73bd38d2d8374f8692",
+            "name": "GarDev RPZ · Monitor publisher atau API tidak tersedia",
+            "key": "gardev.publisher_api",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.publisher_api"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "a2a9be7a9f2c4e6ab42990006eef623c",
+                "name": "GarDev RPZ · Monitor publisher atau API tidak tersedia",
+                "expression": "min(/GarDev RPZ 2.6/gardev.publisher_api,#3)>0 or nodata(/GarDev RPZ 2.6/gardev.publisher_api,15m)=1",
+                "priority": "AVERAGE",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "df831db3b6424d3daa2e0de54a7b8ff0",
+            "name": "GarDev RPZ · Threats gagal unduh (1), validasi (2) atau penerapan (3)",
+            "key": "gardev.publisher_error",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.publisher_error"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "97779a678de14df7903e6a1ae04c188c",
+                "name": "GarDev RPZ · Threats gagal unduh (1), validasi (2) atau penerapan (3)",
+                "expression": "last(/GarDev RPZ 2.6/gardev.publisher_error)>0",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
