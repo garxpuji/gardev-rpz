@@ -80,5 +80,5 @@ class Transactions(unittest.TestCase):
     def test_indicators(self):
         with patch.object(watch,'ROOT',self.path):
             for f,v in [('base.names','a.id\n'),('threats.names','a.id\nc.id\n'),('category-malware.txt','a.id\nb.id\nc.id\n')]:
-                (self.path/f).write_text(v)
+                (self.path/f).write_bytes(v.encode())
             self.assertEqual(watch.indicator('malware'),'c.id')

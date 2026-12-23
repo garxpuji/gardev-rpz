@@ -1,0 +1,67 @@
+rule_files: [gardev-freshness.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'gardev_rpz_category_fetched_timestamp_seconds{resolver="dns1",category="adult"}'
+        values: '30+0x1100'
+      - series: 'gardev_rpz_category_stale{resolver="dns1",category="adult"}'
+        values: '0+0x1100'
+      - series: 'gardev_watch_timestamp_seconds{resolver="dns1"}'
+        values: '0+30x1100'
+    promql_expr_test:
+      - expr: gardev_rpz_category_status
+        eval_time: 25200s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="adult"}'
+            value: 1
+      - expr: gardev_rpz_category_status
+        eval_time: 25230s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="adult"}'
+            value: 2
+      - expr: gardev_rpz_category_status
+        eval_time: 32400s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="adult"}'
+            value: 2
+      - expr: gardev_rpz_category_status
+        eval_time: 32430s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="adult"}'
+            value: 0
+  - interval: 30s
+    input_series:
+      - series: 'gardev_rpz_category_fetched_timestamp_seconds{resolver="dns1",category="malware"}'
+        values: '30+0x1100'
+      - series: 'gardev_rpz_category_stale{resolver="dns1",category="malware"}'
+        values: '0+0x1100'
+      - series: 'gardev_watch_timestamp_seconds{resolver="dns1"}'
+        values: '0+30x1100'
+    promql_expr_test:
+      - expr: gardev_rpz_category_status
+        eval_time: 3600s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="malware"}'
+            value: 1
+      - expr: gardev_rpz_category_status
+        eval_time: 3630s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="malware"}'
+            value: 2
+      - expr: gardev_rpz_category_status
+        eval_time: 4500s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="malware"}'
+            value: 2
+      - expr: gardev_rpz_category_status
+        eval_time: 4530s
+        exp_samples:
+          - labels: 'gardev_rpz_category_status{resolver="dns1",category="malware"}'
+            value: 0
+  - interval: 30s
+    input_series: []
+    promql_expr_test:
+      - expr: gardev_rpz_category_status
+        eval_time: 30s
+        exp_samples: []

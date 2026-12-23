@@ -1,0 +1,24 @@
+name: Check RPZ telemetry
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover monitoring
+      - name: Verify recording rules and freshness boundaries
+        working-directory: monitoring
+        run: |
+          sudo apt-get update
+          apt-get download prometheus
+          dpkg-deb -x prometheus_*.deb "$RUNNER_TEMP/promtools"
+          "$RUNNER_TEMP/promtools/usr/bin/promtool" check rules gardev-freshness.yml
+          "$RUNNER_TEMP/promtools/usr/bin/promtool" test rules test-freshness.yml

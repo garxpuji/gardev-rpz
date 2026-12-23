@@ -29,6 +29,7 @@ for z,limit in [('base',32400),('threats',4500)]:
     item(z+'_ok',z+' gagal sinkron atau indeks berbeda','max(KEY,#2)=0 and count(KEY,4m)>=2','HIGH')
     item(z+'_release',z+' serial rilis')
     item(z+'_hash',z+' hash kebijakan')
+item('feed_missing','Telemetry kategori tidak lengkap selama tiga pemeriksaan','min(KEY,#3)>0 and count(KEY,5m)>=3','AVERAGE')
 group='Templates/Applications'
 doc={'zabbix_export':{'version':'7.0','template_groups':[dict(uuid='a571c0d144b14fd4a87a9d9b2aa9fcd6',name=group)],
     'templates':[dict(uuid=uid('template'),template=name,name=name,groups=[dict(name=group)],items=items)]}}

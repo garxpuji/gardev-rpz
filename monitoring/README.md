@@ -23,3 +23,16 @@ Mekanisme ini spesifik untuk resolver IPv4 dengan ACL_LOKAL, tabel nftables inet
 Import reload.json ke Grafana dengan data source Prometheus. Panel sebelum dan sesudah menunjukkan durasi probe maksimum dari transaksi terakhir, termasuk proses dig. Cakupan dan P95 24 serta 72 jam dihitung dari data yang tersedia. Panel timeout menggunakan estimasi increase satu menit. Tunggu cakupan memadai sebelum menilai ambang.
 
 Template Zabbix tetap kompatibel dengan versi 2.6. Buat action dengan filter Template equals GarDev RPZ 2.6. Batasi operasi problem dan recovery ke media Telegram dan penerima yang disetujui. Kondisi rollback ditandai lewat status sinkronisasi Base. Jangan menyimpan token bot di repositori.
+
+## Status kategori v2.6.2
+
+Monitor menerbitkan gardev_rpz_category_stale dari waktu pengambilan per kategori setiap menit. Pasang gardev-freshness.yml di Prometheus dan validasi dengan promtool test rules test-freshness.yml dari direktori monitoring. Jangan duplikasi grup aturan lama. Atur GARDEV_PROMETHEUS dan GARDEV_RESOLVER pada gardev-watch.service sesuai label resolver target. Gunakan feed_dashboard.patch pada salinan JSON dashboard gardev-dns sebelum provisioning. Impor zabbix.json dengan Delete missing dimatikan.
+
+| Zona | Warning | Stale |
+|---|---:|---:|
+| Base | 7 jam | 9 jam |
+| Threats | 60 menit | 75 menit |
+
+Metrik category_fresh tetap biner untuk kompatibilitas alert. Nilai status 1 berarti Fresh, 2 berarti Warning dan 0 berarti Stale. Panel mengisi -1 (Unknown) per kategori yang tidak terpantau. Saat heartbeat monitor berumur 180 detik, Prometheus berhenti menghitung status dari file lama. Zabbix memakai gardev.feed_missing untuk memperingatkan setelah tiga pemeriksaan berturut-turut tidak lengkap. Kegagalan akses Prometheus juga terhitung sebagai telemetry hilang.
+
+Pengujian otomatis ada di .github/workflows/telemetry.yml. Jalankan python3 -m unittest discover monitoring untuk menguji kontrak metrik, kondisi data hilang, dan kompatibilitas dashboard.

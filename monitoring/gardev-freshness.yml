@@ -1,0 +1,20 @@
+groups:
+  - name: gardev-rpz-freshness
+    interval: 30s
+    rules:
+      - record: gardev_rpz_category_age_seconds
+        expr: clamp_min(time() - (gardev_rpz_category_fetched_timestamp_seconds{resolver=~"dns[12]"} > 0), 0)
+      - record: gardev_rpz_category_fresh
+        expr: |
+          (gardev_rpz_category_stale{resolver=~"dns[12]"} == bool 0)
+          * (
+            (gardev_rpz_category_age_seconds{category=~"adult|gambling|trustpositif"} < bool 32400)
+            or (gardev_rpz_category_age_seconds{category=~"malware|phishing|cryptomining"} < bool 4500)
+          )
+          and on(resolver) (time() - gardev_watch_timestamp_seconds < 180)
+      - record: gardev_rpz_category_status
+        expr: |
+          gardev_rpz_category_fresh * (1 + (
+            (gardev_rpz_category_age_seconds{category=~"adult|gambling|trustpositif"} >= bool 25200)
+            or (gardev_rpz_category_age_seconds{category=~"malware|phishing|cryptomining"} >= bool 3600)
+          ))

@@ -71,6 +71,24 @@ def probe(job):
             f.write(json.dumps([time.time(),PORT,job,result])+'\n'+raw[:16384])
     return label,'tcp' if tcp else 'udp',result,round(time.monotonic()-t,4)
 
+def feed_health(state,now,metric):
+    valid=set()
+    for zone,limit in [('base',32400),('threats',4500)]:
+        for cat in POLICY[zone]:
+            info=state[zone].get('freshness',{}).get(cat,{})
+            fetched=info.get('fetched')
+            if type(fetched) is not int or not 0<fetched<=now+300: continue
+            valid.add(cat)
+            flag=int(bool(info.get('stale')) or now-fetched>=limit)
+            metric('rpz_category_stale',flag,'{category="'+cat+'"}')
+    return valid
+
+def missing_categories(valid,series,resolver):
+    expected=set(POLICY['base']+POLICY['threats'])
+    reported=collections.Counter(s['metric']['category'] for s in series
+        if s['metric'].get('resolver')==resolver and 'category' in s['metric'])
+    return len(expected-{c for c in valid if reported[c]==1})
+
 def main():
     now = int(time.time())
     state = json.loads((ROOT/'split.json').read_text())
@@ -84,12 +102,14 @@ def main():
     zbx = {'timestamp':now}
     def metric(name,value,labels=''):
         data.append('gardev_'+name+labels+' '+str(value))
+    valid=feed_health(state,now,metric)
     indexes={}
     for zone,cats in POLICY.items():
         z=state[zone]
         for cat in cats:
             with (ROOT/('category-'+cat+'.txt')).open('rb') as f:
                 indexes[cat]=mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ)
+            if cat not in valid: continue
             info=z['freshness'][cat]
             metric('feed_domains',info['total'],'{category="'+cat+'"}')
             metric('feed_mirror',int(info['origin']=='mirror'),'{category="'+cat+'"}')
@@ -166,6 +186,17 @@ def main():
         except (OSError,ValueError,KeyError):
             pass
     metric('release_comparison',zbx['drift'])
+    resolver=os.getenv('GARDEV_RESOLVER')
+    zbx['feed_missing']=6-len(valid)
+    if endpoint and resolver:
+        from urllib.parse import urlencode
+        q='gardev_rpz_category_status >= 0'
+        try:
+            with urlopen(endpoint.rstrip('/')+'/api/v1/query?'+urlencode({'query':q}),timeout=4) as response:
+                zbx['feed_missing']=missing_categories(valid,json.load(response)['data']['result'],resolver)
+        except (OSError,ValueError,KeyError,TypeError):
+            zbx['feed_missing']=6
+    metric('feed_missing',zbx['feed_missing'])
     current={r['name']:sorted(r['sources']) for r in state['review']}
     old=prev.get('review',current)
     changes=[d for d in current.keys()|old.keys() if current.get(d)!=old.get(d)]

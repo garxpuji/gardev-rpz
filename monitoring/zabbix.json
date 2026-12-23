@@ -555,6 +555,41 @@
                 ]
               }
             ]
+          },
+          {
+            "uuid": "b8cc337184694b2a92fe010935a3f288",
+            "name": "GarDev RPZ · Telemetry kategori tidak lengkap selama tiga pemeriksaan",
+            "key": "gardev.feed_missing",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.feed_missing"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "a8f12ed838674763aef3fa6fad391755",
+                "name": "GarDev RPZ · Telemetry kategori tidak lengkap selama tiga pemeriksaan",
+                "expression": "min(/GarDev RPZ 2.6/gardev.feed_missing,#3)>0 and count(/GarDev RPZ 2.6/gardev.feed_missing,5m)>=3",
+                "priority": "AVERAGE",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
           }
         ]
       }
