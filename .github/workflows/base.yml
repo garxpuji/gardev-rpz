@@ -14,22 +14,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      GH_TOKEN: ${{ github.token }}
       ALLOW_MIRROR: ${{ vars.ALLOW_MIRROR }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y bind9-utils p7zip-full
       - run: bash test/split.sh
       - name: Build base snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag=$(gh release view --json tagName -q .tagName)
           gh release download "$tag" -D previous -p statistics.json -p trustpositif.txt.gz -p adult.txt.gz -p gambling.txt.gz
-          node build.cjs --base
+          env -u GH_TOKEN node build.cjs --base
           (cd dist && sha256sum -c SHA256SUMS)
-          jq -e '.channel=="base" and .health=="fresh" and .normalControls>=500 and .familyAudit.criticalMatches==0' dist/statistics.json
+          jq -e '.channel=="base" and .health=="fresh" and .normalControls>=2000 and .familyAudit.criticalMatches==0' dist/statistics.json
           tag="base-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "GarDev Base $GITHUB_RUN_ID" --notes-file SOURCES.md dist/{SHA256SUMS,statistics.json,allow.txt,block.txt,THIRD-PARTY-NOTICES.txt,trustpositif.txt.gz,adult.txt.gz,gambling.txt.gz}
           gh release list --limit 80 --json tagName,isPrerelease,publishedAt | jq -r '[.[]|select(.isPrerelease and (.tagName|test("^base-[0-9]+-[0-9]+$")) )] | sort_by(.publishedAt) | reverse | .[6:][].tagName' |

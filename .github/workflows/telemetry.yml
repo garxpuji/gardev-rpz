@@ -10,9 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check installation sources and SBOM
+        run: |
+          node bin/verify-install.cjs "$GITHUB_SHA" >/tmp/gardev.cdx.json
+          jq -e '.components | length > 30' /tmp/gardev.cdx.json
+          echo '# test corruption' >> install.sh
+          if node bin/verify-install.cjs "$GITHUB_SHA" >/dev/null; then exit 1; fi
+          git restore install.sh
       - run: python3 -m unittest discover monitoring
       - name: Verify recording rules and freshness boundaries
         working-directory: monitoring

@@ -14,18 +14,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      GH_TOKEN: ${{ github.token }}
       ALLOW_MIRROR: ${{ vars.ALLOW_MIRROR }}
     steps:
       - name: Skip duplicate releases after acquiring concurrency
         id: guard
         env:
+          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           latest=$(gh api "repos/$GH_REPO/releases?per_page=60" | jq -er '[.[]|select(.prerelease and (.draft|not) and (.tag_name|test("^security-[0-9]+-[0-9]+$")))|.published_at|fromdateiso8601] | max // 0')
           if (( $(date +%s) - latest >= 1620 )); then echo due=true >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         if: steps.guard.outputs.due == 'true'
         with:
           persist-credentials: false
@@ -35,6 +35,8 @@ jobs:
         run: bash test/split.sh
       - name: Build security snapshot
         if: steps.guard.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag=$(gh release view --json tagName -q .tagName)
@@ -46,9 +48,9 @@ jobs:
             jq -s '.[0] * {categories:{trustpositif:.[1].categories.trustpositif}}' previous/statistics.json anchor/statistics.json > merged.json
             mv merged.json previous/statistics.json
           fi
-          node build.cjs --threats
+          env -u GH_TOKEN node build.cjs --threats
           (cd dist && sha256sum -c SHA256SUMS)
-          jq -e '.channel=="threats" and .health=="fresh" and .normalControls>=500 and .familyAudit.criticalMatches==0' dist/statistics.json
+          jq -e '.channel=="threats" and .health=="fresh" and .normalControls>=2000 and .familyAudit.criticalMatches==0' dist/statistics.json
           tag="security-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "GarDev Threats $GITHUB_RUN_ID" --notes-file SOURCES.md dist/{SHA256SUMS,statistics.json,allow.txt,block.txt,THIRD-PARTY-NOTICES.txt,malware.txt.gz,phishing.txt.gz,cryptomining.txt.gz}
           gh release list --limit 80 --json tagName,isPrerelease,publishedAt | jq -r '[.[]|select(.isPrerelease and (.tagName|test("^security-[0-9]+-[0-9]+$")) )] | sort_by(.publishedAt) | reverse | .[12:][].tagName' |
