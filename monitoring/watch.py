@@ -182,7 +182,8 @@ def main():
     delta={k:max(0,v-prev.get('totals',{}).get(k,v)) for k,v in totals.items()}
     for k,v in totals.items(): metric('bind_'+k+'_total',v)
     zbx['servfail_pct']=round(100*delta['servfail']/max(1,delta['answers']),3) if delta['answers']>=100 else 0
-    zbx['timeout_pct']=round(100*delta['timeouts']/max(1,delta['upstream']),3)
+    if delta['upstream']:
+        zbx['timeout_pct']=round(100*delta['timeouts']/delta['upstream'],3)
     zbx['timeouts']=delta['timeouts']
     # Compare published serials, never the per-machine SOA generation times.
     endpoint=os.getenv('GARDEV_PROMETHEUS')
