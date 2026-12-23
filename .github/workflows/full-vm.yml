@@ -2,7 +2,7 @@ name: Full VM installation
 on:
   workflow_dispatch:
   push:
-    paths: ['test/full-vm.sh','test/debian-vm.sh','.github/workflows/full-vm.yml']
+    paths: ['test/full-vm.sh','test/split.sh','test/debian-vm.sh','.github/workflows/full-vm.yml']
 permissions:
   contents: read
 jobs:

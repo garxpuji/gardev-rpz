@@ -31,6 +31,12 @@ node -e 'console.log("serial: "+require(process.env.GARDEV_ROOT+"/split.json").t
 EOF
 chmod +x mock/rndc
 export PATH="$PWD/mock:$PATH"
+# Isolate test resources from transient apt load on the CI runner.
+cat >fixture.cjs <<'JS'
+const model=require('./lib/reliability.cjs')
+model.resources=()=>({available:20*2**30,free:10*2**30,load:0,cpu:0,io:0,memory:0})
+JS
+export NODE_OPTIONS="--require=$PWD/fixture.cjs"
 sha256sum client/{split.json,threats.zone} >before
 node split.cjs preview threats
 sha256sum -c before
