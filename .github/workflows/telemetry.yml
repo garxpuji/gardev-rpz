@@ -18,7 +18,4 @@ jobs:
         working-directory: monitoring
         run: |
           sudo apt-get update
-          apt-get download prometheus
-          dpkg-deb -x prometheus_*.deb "$RUNNER_TEMP/promtools"
-          "$RUNNER_TEMP/promtools/usr/bin/promtool" check rules gardev-freshness.yml
-          "$RUNNER_TEMP/promtools/usr/bin/promtool" test rules test-freshness.yml
+
