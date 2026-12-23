@@ -7,6 +7,9 @@ if grep -Eqi 'zone[[:space:]]+"gardev-(rpz|threats)\.?"' <<<"$conf"; then
   echo 'Detach the zone and reconfigure BIND first'; exit 1
 fi
 [[ ! -e /etc/bind/gardev-rpz/.guard-enabled ]] || { echo 'Managed DNS requires a site-specific removal plan';exit 1; }
+systemctl disable --now gardev-intelligence.timer 2>/dev/null || true
+systemctl stop gardev-intelligence.service 2>/dev/null || true
+rm -f /etc/systemd/system/gardev-intelligence.{service,timer} /var/lib/prometheus/node-exporter/gardev_intelligence.prom
 systemctl disable --now gardev-threats.timer 2>/dev/null || true
 systemctl stop gardev-threats.service 2>/dev/null || true
 systemctl disable --now gardev-rpz.timer 2>/dev/null || true

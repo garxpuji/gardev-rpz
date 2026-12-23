@@ -1,0 +1,9 @@
+[Unit]
+Description=Observe GarDev feed changes every five minutes
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+AccuracySec=10s
+RandomizedDelaySec=20
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,20 @@
+[Unit]
+Description=Read-only GarDev policy observations
+After=network-online.target
+ConditionPathExists=/etc/bind/gardev-rpz/split.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/gardev-rpz/intelligence.py collect
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+CPUQuota=50%
+MemoryMax=512M
+TimeoutStartSec=4min
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=read-only
+ProtectSystem=full
+ReadWritePaths=/etc/bind/gardev-rpz
+UMask=0077

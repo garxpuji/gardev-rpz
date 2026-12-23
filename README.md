@@ -1,4 +1,6 @@
-# GarDev RPZ v2.6.9 · Secure Distribution
+# GarDev RPZ v2.7.0 - Domain Intelligence
+
+[Panduan observasi, reputasi dan dashboard](INTELLIGENCE.md)
 
 [Verifikasi installer, masa berlaku indeks, mirror dan pemulihan kunci](DISTRIBUTION.md)
 

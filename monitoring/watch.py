@@ -204,6 +204,7 @@ def main():
         zbx[kind]=fails[kind]
     with urlopen('http://127.0.0.1:8053/json/v1/server',timeout=4) as response:
         stats=json.load(response)
+    if 'QUERY' in stats.get('opcodes',{}):metric('bind_queries_total',stats['opcodes']['QUERY'])
     rc=stats['rcodes']
     totals={'answers':sum(rc.values()),'servfail':rc.get('SERVFAIL',0),
             'timeouts':stats['views']['_default']['resolver']['stats'].get('QueryTimeout',0),

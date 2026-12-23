@@ -24,6 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bind9 bind9-utils dnsutils
           bash test/mirror-lab.sh
+          python3 -m unittest discover monitoring
           bash test/check.sh
           sudo bash test/rollback.sh
       - if: matrix.guest == 'ubuntu'

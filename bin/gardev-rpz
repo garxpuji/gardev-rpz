@@ -5,6 +5,13 @@ root=/etc/bind/gardev-rpz
 lib=/usr/local/lib/gardev-rpz
 if [[ -s "$root/split.json" ]]; then
   case "${1:-update}" in
+    history|reputation|review|benchmark)
+      exec python3 "$lib/intelligence.py" "$@" ;;
+    mirror-status|distribution-status|verify)
+      if [[ $1 == verify ]];then
+        flock -s -w 60 "$root/sync.lock" /usr/bin/node "$lib/split.cjs" doctor
+      fi
+      exec /usr/bin/node "$lib/lib/distribution.cjs" "$1" ;;
     lookup|explain|doctor|health|sources|diff) ;;
     update)
       if [[ ${2:-} == --dry-run ]]; then

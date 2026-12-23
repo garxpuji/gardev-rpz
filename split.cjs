@@ -121,7 +121,7 @@ async function update(k,init) {
     const m=stats.categories[cat]
     if(!Number.isSafeInteger(m.fetched)||m.stale||now()-m.fetched>maxAge||m.fetched>now()+300)throw Error('Stale '+cat)
     if(!/^[a-f0-9]{64}$/.test(m.sha256)||m.sha256!==sums.get(cat+'.txt.gz'))throw Error('Category hash '+cat)
-    freshness[cat]={sources:[...m.sources,...(m.supplements||[])],total:m.total,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
+    freshness[cat]={evidence:m.evidence,sha256:m.sha256,sources:[...m.sources,...(m.supplements||[])],total:m.total,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
   }
   const fetched=Math.min(...Object.values(freshness).map(c=>c.fetched))
   const inputs=JSON.stringify([target,...cats.map(c=>[stats.categories[c].sha256,stats.categories[c].total]),

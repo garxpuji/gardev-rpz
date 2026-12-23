@@ -5,6 +5,7 @@ for file in *.cjs lib/*.cjs test/*.cjs; do node --check "$file"; done
 for file in install.sh uninstall.sh bin/gardev-rpz test/check.sh; do bash -n "$file"; done
 node test/policy.cjs
 node test/feed.cjs
+node test/evidence.cjs
 node test/quality.cjs
 node test/reliability.cjs
 bash test/split.sh
@@ -17,7 +18,7 @@ cp -r lib config examples build.cjs sync.cjs "$scratch/"
 cd "$scratch"
 
 node build.cjs --fixture
-node -e 'const s=require("./dist/statistics.json"); if(s.release!=="2.6.9" || s.familyAudit.criticalMatches!==0 || !s.categories.malware.unchangedSince)throw Error("missing feed telemetry")'
+node -e 'const s=require("./dist/statistics.json"); if(s.release!=="2.7.0" || s.familyAudit.criticalMatches!==0 || !s.categories.malware.unchangedSince)throw Error("missing feed telemetry")'
 test -s dist/allow.txt
 test -s dist/block.txt
 (cd dist && sha256sum -c SHA256SUMS)

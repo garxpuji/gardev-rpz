@@ -12,7 +12,7 @@ interactive=0 activate=0 plan=0
 die(){ echo "$*" >&2; exit 1; }
 if (($#==0));then
   interactive=1
-  echo 'GarDev RPZ 2.6.9 | Public Ready'
+  echo 'GarDev RPZ 2.7.0 | Public Ready'
   PS3='Mode > '
   select mode in client isp publisher monitoring upgrade uninstall;do [[ -n $mode ]] && break;done
 elif [[ $1 != -* ]];then
@@ -106,6 +106,7 @@ NODE
 fi
 copy_code(){
  install -d -m755 "$lib/config" "$lib/lib" /usr/local/sbin "$units"
+ install -m644 monitoring/intelligence.py "$lib/"
  install -m644 lib/*.cjs "$lib/lib/"
  install -m644 config/feeds.json config/profiles.json "$lib/config/"
  if [[ $mode == upgrade || ! -e $lib/config/release.pem ]] || cmp -s config/release.pem "$lib/config/release.pem";then

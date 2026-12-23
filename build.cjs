@@ -12,7 +12,7 @@ const fast = process.argv.includes('--threats')
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.6.9', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.7.0', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {
@@ -170,6 +170,7 @@ async function main() {
     if (baseOnly ? baseCats.includes(k) : !fast || profiles.security.includes(k)) await category(k, feed, tlds)
   }
 
+  if(fast||baseOnly)require('./lib/evidence.cjs').counts(stats.categories)
   require('./lib/report.cjs')(stats.categories)
   const allowList = [...allow].sort().map(x => x + '\n').join('')
   const blockList = [...block].sort().map(x => x + '\n').join('')
