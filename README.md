@@ -1,4 +1,18 @@
-# Gardev RPZ v2.6.6
+# GarDev RPZ v2.6.6 · Public Ready
+
+**[Panduan instalasi Indonesia dan Inggris / Installation guide](PUBLIC.md)** · [Audit sumber / Source review](REDISTRIBUTION.md)
+
+Pengguna BIND9 dapat memakai rilis publik tanpa akun GitHub, PAT atau LXC. Gunakan Debian 13 atau Ubuntu 24.04 dengan BIND aktif dan Node.js 18+. Periksa prasyarat di panduan sebelum memasang.
+
+```bash
+git clone https://github.com/garxpuji/gardev-rpz.git
+cd gardev-rpz
+bash install.sh --mode client --profile family --plan
+sudo bash install.sh
+```
+
+Pilih **Client** untuk satu resolver. Family memakai Base dan Threats secara default. Security, Combined dan Custom memakai rilis reguler. Aktivasi otomatis bersifat opsional dan ditujukan untuk konfigurasi standar tanpa view atau response-policy lama. Publisher hanya untuk pemilik fork. [English quick start](PUBLIC.md#english)
+
 
 [Panduan BIND pendamping, rollback dan baseline Grafana](monitoring/README.md)
 
@@ -10,7 +24,7 @@ Workflow base.yml menghasilkan aset setiap enam jam dan threats.yml setiap 30 me
 
 Pada mesin yang sudah dimigrasi, gunakan gardev-rpz status, gardev-rpz base atau gardev-rpz threats. Timer memakai lock yang sama. Bila isi tidak berubah, serial BIND tetap. Metrik gardev_rpz_zone_count, gardev_rpz_zone_fetched, gardev_rpz_zone_reload_seconds, gardev_rpz_zone_changed dan gardev_rpz_zone_success memiliki label zone base atau threats. Periksa usia data dengan time() - gardev_rpz_zone_fetched. Lihat split.json untuk review institusi serta hash tiap zona.
 
-Instalasi standar di bawah tetap memakai satu zona. Migrasi dua zona memerlukan penyiapan kedua file raw di direktori staging, penambahan examples/threats.conf dan kebijakan kedua dengan min-update-interval 5, uji reconfig dengan resolver pendamping, lalu aktivasi timer gardev-threats. Jangan menjalankan rollback satu zona pada instalasi split. Pulihkan konfigurasi, data dan klien bersama dari backup pra-migrasi apabila perlu.
+Sintaks lama dengan argumen OWNER/REPO di bawah tetap memakai satu zona. Migrasi dua zona memerlukan penyiapan kedua file raw di direktori staging, penambahan examples/threats.conf dan kebijakan kedua dengan min-update-interval 5, uji reconfig dengan resolver pendamping, lalu aktivasi timer gardev-threats. Jangan menjalankan rollback satu zona pada instalasi split. Pulihkan konfigurasi, data dan klien bersama dari backup pra-migrasi apabila perlu.
 
 ## Mode kompatibilitas satu zona
 
@@ -94,13 +108,15 @@ Periode rilis dimulai pukul 01.17, 07.17, 13.17 dan 19.17 WIB. GitHub Actions me
 
 Untuk membuat ulang rilis dalam periode yang sama, centang **force** saat memilih **Run workflow**. Pemicu cadangan dapat menjalankan `gh workflow run update.yml --ref main -f force=false` dari direktori repositori.
 
+Siapkan kunci penandatanganan fork melalui [panduan publisher](PUBLIC.md) sebelum menerbitkan rilis.
+
 1. Push repositori ini ke GitHub (pastikan folder `.github/workflows/update.yml` ikut terunggah):
 
 ~~~sh
 git init -b main
 git add .
 git commit -m "Initial release: Gardev RPZ v2.2"
-git remote add origin https://github.com/garxpuji/gardev-rpz.git
+git remote add origin https://github.com/OWNER/REPO.git
 git push -u origin main
 ~~~
 

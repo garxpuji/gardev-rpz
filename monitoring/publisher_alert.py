@@ -1,7 +1,15 @@
 """Read-only Zabbix publisher events, one Telegram message per transition."""
-import json, subprocess, sys, urllib.parse, urllib.request
+import os, json, subprocess, sys, urllib.parse, urllib.request
 from pathlib import Path
 
+dashboard_url=os.getenv('GARDEV_DASHBOARD_URL','').rstrip('/')
+hosts=os.getenv('GARDEV_HOST_IDS','').split(',')
+media=os.getenv('GARDEV_MEDIA_ID','')
+recipient=os.getenv('GARDEV_USER_ID','')
+def validate():
+    if len(hosts)!=2 or not all(n.isdecimal() for n in [*hosts,media,recipient]):
+        raise ValueError('Configure two host IDs, Telegram media and recipient')
+    if not dashboard_url.startswith('https://'):raise ValueError('Configure dashboard URL')
 cursor=Path('/var/lib/gardev-publisher-alert/cursor')
 labels={'publisher_age':'Rilis Threats terlambat (>50 menit)','publisher_failed':'Build Threats gagal',
         'publisher_api':'API atau pemantauan publisher terganggu','publisher_error':'Unduh, validasi atau penerapan Threats gagal'}
@@ -20,8 +28,9 @@ class LocalOnly(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
 def telegram(method,values):
-    token=sql("select p.value from media_type_param p join media_type t using(mediatypeid) where p.mediatypeid=65 and t.status=0 and p.name='api_token'")
-    chat=sql("select sendto from media where userid=1 and mediatypeid=65 and active=0")
+    validate()
+    token=sql(f"select p.value from media_type_param p join media_type t using(mediatypeid) where p.mediatypeid={media} and t.status=0 and p.name='api_token'")
+    chat=sql(f"select sendto from media where userid={recipient} and mediatypeid={media} and active=0")
     if not token or not chat.lstrip('-').isdigit():raise RuntimeError('Invalid media')
     body=urllib.parse.urlencode(dict(values,chat_id=chat)).encode()
     try:
@@ -32,13 +41,14 @@ def telegram(method,values):
 
 def message(host,key,value,event):
     dashboard='gardev-publisher-263' if key.startswith('publisher_') else 'gardev-upstream-264'
-    return f'GarDev RPZ | {"PROBLEM" if value=="1" else "RECOVERY"} | {host}\nTrigger: {labels[key]}\nZabbix #{event}\nhttps://mrtg.gayuh.net.id/d/{dashboard}'
+    return f'GarDev RPZ | {"PROBLEM" if value=="1" else "RECOVERY"} | {host}\nTrigger: {labels[key]}\nZabbix #{event}\n{dashboard_url}/d/{dashboard}'
 
 def main():
+    validate()
     targets={}
-    for line in sql("""select distinct f.triggerid,h.host,i.key_ from functions f join items i using(itemid)
+    for line in sql(f"""select distinct f.triggerid,h.host,i.key_ from functions f join items i using(itemid)
         join hosts h using(hostid) join triggers t using(triggerid)
-        where h.hostid in (10716,10717) and i.key_ like 'gardev.%' and h.status=0 and t.status=0""").splitlines():
+        where h.hostid in ({','.join(hosts)}) and i.key_ like 'gardev.%' and h.status=0 and t.status=0""").splitlines():
         tid,host,key=line.split('\t')
         if key[7:] in labels: targets[int(tid)]=(host,key[7:])
     if sum(key.startswith('publisher_') for host,key in targets.values())!=8:raise RuntimeError('Check publisher trigger inventory')

@@ -115,6 +115,7 @@ copy_code(){
  install -m755 bin/gardev-rpz /usr/local/sbin/gardev-rpz
 }
 if [[ $mode == upgrade ]];then
+ [[ ! -e $lib/config/release.pem ]] || cmp -s config/release.pem "$lib/config/release.pem" || die 'Review verification key change manually'
  [[ -s $d/local.json ]] || die 'Missing local.json'
  exec 9>"$d/sync.lock";flock -n 9 || die 'Updater busy'
  [[ ! -e $d/.guard-active ]] || die 'Pending recovery'

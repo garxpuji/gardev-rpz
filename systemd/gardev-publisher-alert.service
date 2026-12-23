@@ -2,6 +2,7 @@
 Description=GarDev publisher Telegram relay for Zabbix events
 After=network-online.target mariadb.service
 [Service]
+EnvironmentFile=/etc/gardev-alert.env
 Type=oneshot
 ExecStart=/usr/bin/python3 /usr/local/lib/gardev-publisher-alert.py
 StateDirectory=gardev-publisher-alert
