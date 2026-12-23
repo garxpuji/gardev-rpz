@@ -1,0 +1,7 @@
+[Unit]
+Description=Sample GarDev upstream DNS once per minute
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

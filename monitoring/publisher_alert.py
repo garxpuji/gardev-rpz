@@ -5,6 +5,9 @@ from pathlib import Path
 cursor=Path('/var/lib/gardev-publisher-alert/cursor')
 labels={'publisher_age':'Rilis Threats terlambat (>50 menit)','publisher_failed':'Build Threats gagal',
         'publisher_api':'API atau pemantauan publisher terganggu','publisher_error':'Unduh, validasi atau penerapan Threats gagal'}
+labels.update(ratio_alarm='Rasio timeout upstream tinggi selama tiga pemeriksaan',
+              pattern_suspects='Pola subdomain acak berulang, perlu tinjauan lokal',
+              pattern_stale='Sampel subdomain terlambat atau terbatas')
 def sql(query):
     return subprocess.check_output(['mysql','-NB','zabbix','-e',query],text=True).strip()
 
@@ -28,21 +31,22 @@ def telegram(method,values):
         raise RuntimeError('Telegram unavailable '+type(e).__name__) from None
 
 def message(host,key,value,event):
-    return f'GarDev Threats | {"PROBLEM" if value=="1" else "RECOVERY"} | {host}\nTrigger: {labels[key]}\nZabbix #{event}\nhttps://mrtg.gayuh.net.id/d/gardev-publisher-263'
+    dashboard='gardev-publisher-263' if key.startswith('publisher_') else 'gardev-upstream-264'
+    return f'GarDev RPZ | {"PROBLEM" if value=="1" else "RECOVERY"} | {host}\nTrigger: {labels[key]}\nZabbix #{event}\nhttps://mrtg.gayuh.net.id/d/{dashboard}'
 
 def main():
     targets={}
     for line in sql("""select distinct f.triggerid,h.host,i.key_ from functions f join items i using(itemid)
         join hosts h using(hostid) join triggers t using(triggerid)
-        where h.hostid in (10716,10717) and i.key_ like 'gardev.publisher%' and h.status=0 and t.status=0""").splitlines():
+        where h.hostid in (10716,10717) and i.key_ like 'gardev.%' and h.status=0 and t.status=0""").splitlines():
         tid,host,key=line.split('\t')
         if key[7:] in labels: targets[int(tid)]=(host,key[7:])
-    if len(targets)!=8:raise RuntimeError('Check publisher trigger inventory')
+    if sum(key.startswith('publisher_') for host,key in targets.values())!=8:raise RuntimeError('Check publisher trigger inventory')
     if '--check' in sys.argv:
         telegram('getChat',{})
         for target in targets.values():
             for state in ['0','1']:assert 'GarDev' in message(*target,state,1)
-        print('8 triggers, 16 message checks, Telegram destination OK')
+        print(len(targets),'triggers, Telegram destination OK')
         return
     if not cursor.exists():
         advance(sql('select max(eventid) from events'))

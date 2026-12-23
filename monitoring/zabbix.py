@@ -5,12 +5,12 @@ root='vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]'
 def uid(key):
     return uuid.UUID(bytes=uuid.uuid5(uuid.NAMESPACE_URL,'gardev-rpz/26/'+key).bytes,version=4).hex
 def trigger(title,expr,severity):
-    return dict(uuid=uid(title),name='GarDev RPZ · '+title,expression=expr,priority=severity,tags=[dict(tag='service',value='gardev-rpz')])
-items=[dict(uuid=uid('master'),name='GarDev RPZ · snapshot',key=root,delay='1m',history='1d',trends='0',value_type='TEXT',
+    return dict(uuid=uid(title),name='GarDev RPZ Â· '+title,expression=expr,priority=severity,tags=[dict(tag='service',value='gardev-rpz')])
+items=[dict(uuid=uid('master'),name='GarDev RPZ Â· snapshot',key=root,delay='1m',history='1d',trends='0',value_type='TEXT',
     triggers=[trigger('Telemetry tidak tersedia',f'nodata(/{name}/{root},5m)=1','HIGH')])]
 def item(key,title,rule=None,priority='WARNING',units='',kind='UNSIGNED'):
     path='/'+name+'/gardev.'+key
-    i=dict(uuid=uid(key),name='GarDev RPZ · '+title,key='gardev.'+key,type='DEPENDENT',delay='0',history='7d',trends='90d',value_type=kind,
+    i=dict(uuid=uid(key),name='GarDev RPZ Â· '+title,key='gardev.'+key,type='DEPENDENT',delay='0',history='7d',trends='90d',value_type=kind,
         master_item=dict(key=root),preprocessing=[dict(type='JSONPATH',parameters=['$.'+key])])
     if units:i['units']=units
     if rule:i['triggers']=[trigger(title,rule.replace('KEY',path),priority)]
@@ -18,7 +18,16 @@ def item(key,title,rule=None,priority='WARNING',units='',kind='UNSIGNED'):
 item('timestamp','Monitor tidak menulis data selama 4 menit','now()-last(KEY)>240','HIGH','unixtime')
 item('failed','Probe DNS gagal tiga kali berturut-turut','min(KEY,#3)>0 and count(KEY,5m)>=3','HIGH')
 item('servfail_pct','SERVFAIL di atas 3 persen selama 5 menit','min(KEY,5m)>3 and count(KEY,6m)>=5','AVERAGE','%','FLOAT')
-item('timeouts','Lebih dari 60 timeout upstream per menit','min(KEY,#3)>60 and count(KEY,5m)>=3','WARNING')
+item('timeouts','Jumlah timeout upstream pada interval')
+item('timeout_pct','Rasio timeout upstream',units='%',kind='FLOAT')
+item('upstream_count','Kueri upstream pada interval')
+item('probe_max','Latensi probe maksimum',units='s',kind='FLOAT')
+item('ratio_alarm','Rasio timeout tinggi atau disertai dampak klien','min(KEY,#3)=1 and count(KEY,4m)>=3','WARNING')
+items[-1]['triggers'][0]['uuid']=uid('Lebih dari 60 timeout upstream per menit')
+item('pattern_peak','Puncak label acak unik per domain')
+item('pattern_observed','Kueri upstream yang diamati')
+item('pattern_stale','Sampel subdomain terlambat atau terbatas','min(KEY,#3)>0 and count(KEY,4m)>=3','WARNING')
+item('pattern_suspects','Pola subdomain acak tanpa jawaban berulang','min(KEY,#2)>0 and count(KEY,3m)>=2','WARNING')
 item('timeout','Timeout probe DNS berulang','min(KEY,#2)>0 and count(KEY,4m)>=2','AVERAGE')
 item('servfail','SERVFAIL probe DNS')
 item('wrong','Jawaban probe tidak sesuai')

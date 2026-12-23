@@ -1,0 +1,7 @@
+[Unit]
+Description=Check GarDev token health every five minutes
+[Timer]
+OnCalendar=*-*-* *:03/5:20
+Persistent=yes
+[Install]
+WantedBy=timers.target

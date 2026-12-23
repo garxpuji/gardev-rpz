@@ -1,0 +1,19 @@
+[Unit]
+Description=GarDev upstream DNS pattern sampler
+After=network-online.target
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=gardev-patterns
+StateDirectoryMode=0700
+EnvironmentFile=/etc/gardev-patterns.env
+ExecStart=/usr/bin/python3 /usr/local/lib/gardev-rpz/patterns.py
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+Nice=10
+MemoryMax=96M
+TimeoutStartSec=58

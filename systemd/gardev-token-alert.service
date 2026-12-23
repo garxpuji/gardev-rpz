@@ -1,0 +1,12 @@
+[Unit]
+Description=GarDev GitHub token status via Zabbix Telegram media
+After=mariadb.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/gardev-token/token_alert.py
+StateDirectory=gardev-token-alert
+StateDirectoryMode=0700
+ProtectSystem=strict
+PrivateTmp=yes
+NoNewPrivileges=yes
+TimeoutStartSec=40

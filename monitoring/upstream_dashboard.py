@@ -17,7 +17,13 @@ for i,(title,expr,unit) in enumerate([
     ('Validasi gagal',rate('valfail'),'ops'),
     ('RTT upstream per kelompok ms',rate('rtt'),'ops'),
     ('Jeda rilis ke penerapan pertama','gardev_publisher_apply_seconds','s'),
-    ('Latensi probe terlama','max by(instance)(gardev_probe_seconds)','s')
+    ('Latensi probe terlama','max by(instance)(gardev_probe_seconds)','s'),
+    ('Label acak unik terbanyak per domain','gardev_pattern_peak','short'),
+    ('Domain yang perlu ditinjau','gardev_pattern_suspects','short'),
+    ('Sampel terlambat atau terbatas','gardev_pattern_stale','short'),
+    ('Kueri dalam sampel UDP','gardev_pattern_observed','short'),
+    ('Kueri upstream per interval','gardev_upstream_count','short'),
+    ('Ambang rasio terlampaui','gardev_ratio_alarm','short')
 ]):
     panel(title,expr,host+(' · {{bucket}}' if i==9 else ''),i%3*8,i//3*7,8,7,unit)
 Path(__file__).with_name('upstream.json').write_text(json.dumps(dashboard,ensure_ascii=False,indent=2)+'\n',encoding='utf8')

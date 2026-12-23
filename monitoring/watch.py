@@ -89,6 +89,19 @@ def missing_categories(valid,series,resolver):
         if s['metric'].get('resolver')==resolver and 'category' in s['metric'])
     return len(expected-{c for c in valid if reported[c]==1})
 
+def pressure(delta,latency,elapsed):
+    if not 30<=elapsed<=120 or delta['upstream']<500 or delta['answers']<1000:return 0
+    timeout=delta['timeouts']/delta['upstream']
+    return int(timeout>=0.08 or (timeout>=0.03 and (delta['servfail']/delta['answers']>=0.005 or latency>=0.5)))
+
+def patterns(now,path):
+    try:
+        d=json.loads(path.read_text())
+        if 0<=now-d['timestamp']<150:
+            return dict(pattern_stale=int(d['limited']),pattern_peak=int(d['peak']),pattern_suspects=int(d['suspects']),pattern_observed=int(d['observed']))
+    except (OSError,ValueError,KeyError,TypeError):pass
+    return dict(pattern_stale=1,pattern_peak=0,pattern_suspects=0,pattern_observed=0)
+
 def main():
     now = int(time.time())
     state = json.loads((ROOT/'split.json').read_text())
@@ -151,6 +164,7 @@ def main():
         for cat in cats+['other']:
             metric('policy_rewrites_total',counts[zone+':'+cat],'{zone="%s",category="%s"}'%(zone,cat))
     metric('journal_partial',int(truncated or len(lines)>20000))
+    worst=0
     checks=jobs()
     fails=collections.Counter()
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
@@ -158,6 +172,7 @@ def main():
             labels='{check="%s",transport="%s"}'%(label,proto)
             metric('probe_success',int(result=='ok'),labels)
             metric('probe_seconds',duration,labels)
+            worst=max(worst,duration)
             if result!='ok': fails[result]+=1
     zbx['failed']=sum(fails.values())
     for kind in ['servfail','timeout','wrong']:
@@ -185,6 +200,12 @@ def main():
     if delta['upstream']:
         zbx['timeout_pct']=round(100*delta['timeouts']/delta['upstream'],3)
     zbx['timeouts']=delta['timeouts']
+    zbx.setdefault('timeout_pct',0)
+    values=patterns(now,Path(os.getenv('GARDEV_SAMPLE','/var/lib/gardev-patterns/patterns.json')))
+    values.update(ratio_alarm=pressure(delta,worst,now-start),upstream_count=delta['upstream'],probe_max=round(worst,4))
+    for key,val in values.items():
+        zbx[key]=val
+        metric(key,val)
     # Compare published serials, never the per-machine SOA generation times.
     endpoint=os.getenv('GARDEV_PROMETHEUS')
     zbx['drift']=2

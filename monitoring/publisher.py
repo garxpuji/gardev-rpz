@@ -13,7 +13,7 @@ def latest(rows):
                 re.fullmatch(r'security-\d+-\d+',r['tag_name'])),key=lambda r:r['published_at'])
 
 def get(url):
-    with urlopen(Request(url,headers={'User-Agent':'GarDev-RPZ/2.6.4'}),timeout=18) as response:
+    with urlopen(Request(url,headers={'User-Agent':'GarDev-RPZ/2.6.5'}),timeout=18) as response:
         return json.load(response)
 
 def record(s):
