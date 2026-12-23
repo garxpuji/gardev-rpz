@@ -3,11 +3,15 @@ const crypto=require('node:crypto'),fs=require('node:fs'),{execFileSync}=require
 const repo=process.argv[2]
 if(!/^[\w.-]+\/[\w.-]+$/.test(repo))throw Error('Expected OWNER/REPO')
 const names=JSON.parse(execFileSync('gh',['secret','list','-R',repo,'--json','name']))
-if(names.some(x=>x.name==='GARDEV_SIGNING_KEY'))throw Error('Existing key, refusing rotation')
+const rotate=process.argv[3]==='--rotate'
+const secret=rotate?'GARDEV_SIGNING_KEY_V2':'GARDEV_SIGNING_KEY'
+const target=rotate?'config/next.pem':'config/release.pem'
+if(rotate&&(!names.some(x=>x.name==='GARDEV_SIGNING_KEY')||fs.existsSync(target)))throw Error('Check existing signing keys')
+if(names.some(x=>x.name===secret))throw Error('Existing key, refusing rotation')
 const pair=crypto.generateKeyPairSync('ed25519')
 const pub=pair.publicKey.export({format:'pem',type:'spki'})
-fs.writeFileSync('config/release.pem.new',pub,{flag:'wx'})
-execFileSync('gh',['secret','set','GARDEV_SIGNING_KEY','-R',repo],{
+fs.writeFileSync(target+'.new',pub,{flag:'wx'})
+execFileSync('gh',['secret','set',secret,'-R',repo],{
   input:pair.privateKey.export({format:'pem',type:'pkcs8'}),stdio:['pipe','ignore','inherit']})
-fs.renameSync('config/release.pem.new','config/release.pem')
-console.log('Public verification key saved. Commit config/release.pem before publishing.')
+fs.renameSync(target+'.new',target)
+console.log('Public verification key saved',target)
