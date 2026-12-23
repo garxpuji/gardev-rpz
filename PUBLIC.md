@@ -45,12 +45,23 @@ sudo systemctl enable --now gardev-threats.timer
 
 ## Operasi
 
-- Jalankan sudo bash install.sh --upgrade dari versi tepercaya. Mode ini mengganti kode klien, membuat salinan di /var/backups dan mempertahankan konfigurasi, timer, drop-in serta guard. Gunakan gardev-rpz check untuk satu zona. Untuk split gunakan status, base dan threats. Penolakan kunci berbeda memerlukan tinjauan operator.
+- Jalankan sudo bash install.sh --upgrade dari versi tepercaya. Mode ini mengganti kode klien, membuat salinan di /var/backups dan mempertahankan konfigurasi, timer, drop-in serta guard. Gunakan gardev-rpz check untuk satu zona. Untuk split gunakan status, base dan threats. Upgrade 2.6.6 ke 2.6.7 memerlukan bukti rotasi bertanda tangan kedua kunci. Perubahan tanpa bukti ditolak.
 - Instalasi baru memverifikasi indeks Ed25519 di releases/download/gardev-index/index.json terhadap config/release.pem dari repo, lalu hash SHA256SUMS dan setiap aset yang dipakai. Indeks tidak menandatangani installer. Verifikasi sumber kunci secara independen. Instalasi lama mempertahankan mode sebelumnya. Untuk migrasi, cocokkan kunci dengan publisher dan tambahkan "signedIndex": true pada local.json setelah mencadangkan konfigurasi.
 - Mirror HTTPS opsional lewat --mirror https://host/path/. Sediakan gardev-index/index.json dan subdirektori per tag dengan isi identik. Jangan sertakan kredensial. Bila indeks atau aset tidak valid dari kedua sumber, updater berhenti. Cache .downloads menyimpan salinan terkompresi terakhir per kategori dan dicek ulang sebelum dipakai.
 - sudo bash install.sh --mode monitoring mengaktifkan ekspor metrik pada sinkronisasi selanjutnya dan menyalin template ke /usr/local/share/gardev-rpz. Tidak memasang server Grafana, Prometheus atau Zabbix. Panel lanjutan membutuhkan stack dan pemetaan setempat di monitoring/README.md. Jangan menyalin ACL maupun konfigurasi pendamping operator lain.
 - Untuk menghapus klien standar, cadangkan konfigurasi, lepaskan policy dan include, validasi, lakukan rndc reconfig lalu sudo bash install.sh --mode uninstall. Instalasi dengan guard memerlukan prosedur khusus.
 - Publisher fork memakai main dan GitHub CLI terautentikasi. Tinjau sumber, lisensi dan branch protection. Jalankan bash install.sh --mode publisher --repository OWNER/REPO tanpa sudo. Setelah konfirmasi, kunci privat baru dikirim melalui stdin ke Actions secret GARDEV_SIGNING_KEY. Simpan config/release.pem di Git dan bagikan fingerprint tepercaya ke klien. Atur RPZ_MODE=publish hanya setelah review. Jalankan Build RPZ, lalu Build Base dan Build Threats. Sign public index memeriksa run dan digest sebelum publikasi. Klien fork harus memakai kunci fork serta --repository OWNER/REPO. Jangan ganti kunci yang sudah dipakai tanpa rencana rotasi.
+
+## Peralihan kunci dan mirror 2.6.7
+
+Untuk rilis resmi, jalankan git pull --ff-only dari checkout tepercaya lalu sudo bash install.sh --upgrade. Pastikan fingerprint SHA-256 berkas config/release.pem sesuai catatan operator. Verifikasi dengan sha256sum /usr/local/lib/gardev-rpz/config/release.pem setelah upgrade. Pertahankan local.json dan timer. Klien lama menggunakan tanda tangan pertama selama masa transisi. Kunci lama hanya dihentikan setelah migrasi klien diverifikasi. Jangan hapus Secret lama tanpa memperbarui workflow dan menguji penerbitan terlebih dahulu.
+
+| Berkas | SHA-256 |
+|---|---|
+| Kunci lama | 8044290b215e56e40b6046c5a7dc7250cdee12977798288b86ac33d5acfbe065 |
+| Kunci aktif | 2ade833a21cb633493cfa217033539c6bfd93b503364d89a90cd69080656514a |
+
+[Mirror resmi terbatas](https://garxpuji.github.io/gardev-rpz/) melayani indeks dan aset yang lolos kebijakan [redistribusi](REDISTRIBUTION.md). Klien resmi bertanda tangan mencobanya saat sumber utama gagal. Atur mirror ke false dalam local.json untuk menonaktifkan atau gunakan URL HTTPS sendiri. Mirror masih satu penyedia dengan GitHub Releases. Saat aset yang diperlukan tidak tersedia, pembaruan gagal dan zona aktif dipertahankan. Periksa status workflow Publish licensed mirror dan umur metadata. Mirror bukan sumber lengkap untuk instalasi Family atau Security saat GitHub Releases terputus.
 
 ## English
 
@@ -61,3 +72,10 @@ Run sudo bash install.sh and choose Client. Family uses Base every six hours and
 Use a trusted checkout. New clients verify the signed channel index with the bundled Ed25519 public key and validate the digest chain down to each downloaded asset. An optional HTTPS mirror must replicate the same tag paths and signed index. Cached categories are checked before reuse. Existing installations retain their trust policy during --upgrade. Set signedIndex to true in local.json only after checking the publisher key. Use status for both layouts, check for regular clients, and base or threats for split updates.
 
 Monitoring exports metrics and copies templates. Advanced dashboards require local configuration. Detach zones and reconfigure BIND before uninstall. Fork publishers need their own repository, authenticated GitHub CLI, reviewed redistribution terms and signing key. Use the publisher command above on main, commit the new public key and run the three build workflows. Keep the private key in Actions secrets. See REDISTRIBUTION.md before distributing data.
+
+
+### Key rotation and public fallback
+
+The official 2.6.7 client validates the new key. The old and new keys sign the transition proof in config/rotation.json. Upgrades check both signatures and the repository name before accepting the key change. See the file fingerprints above. Existing 2.6.6 clients can still verify the compatibility signature during migration. Replace compromised keys through an independently authenticated recovery process.
+
+The official GitHub Pages mirror is partial and shares the GitHub provider. The signed client tries it automatically unless an explicit mirror or false is configured. See the mirror inventory and REDISTRIBUTION.md. Unavailable or unverified categories prevent applying an incomplete update.

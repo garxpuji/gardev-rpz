@@ -1,5 +1,7 @@
 # GarDev RPZ v2.6.7 · Public Ready
 
+[Mirror publik terbatas](https://garxpuji.github.io/gardev-rpz/) · [Rotasi kunci dan fingerprint](PUBLIC.md#peralihan-kunci-dan-mirror-267)
+
 **[Panduan instalasi Indonesia dan Inggris / Installation guide](PUBLIC.md)** · [Audit sumber / Source review](REDISTRIBUTION.md)
 
 Pengguna BIND9 dapat memakai rilis publik tanpa akun GitHub, PAT atau LXC. Gunakan Debian 13 atau Ubuntu 24.04 dengan BIND aktif dan Node.js 18+. Periksa prasyarat di panduan sebelum memasang.
