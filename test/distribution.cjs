@@ -17,7 +17,7 @@ let requests=0,corrupt=false
 io.download=(url,file)=>{
  if(url.startsWith('https://github.com/'))throw Error('simulate outage')
  assert.ok(url.startsWith(cfg.mirror))
- const name=url.split('/').pop()
+ const name=new URL(url).pathname.split('/').pop()
  const body={'index.json':signed,SHA256SUMS:sums,[asset]:content}[name]
  if(name===asset)requests++
  fs.writeFileSync(file,corrupt?'invalid':body)

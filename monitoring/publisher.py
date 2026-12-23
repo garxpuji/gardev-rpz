@@ -25,9 +25,19 @@ def record(s):
 def should_apply(s,z,tag,now):
     return s.get('applied_tag')!=tag or not z['success'] or now-z['checked']>=1800 or bool(s.get('error'))
 
+def index_ready(repo,tag,read=get):
+    # Readiness hint only. split.cjs independently verifies the signature and exact tag.
+    try:
+        doc=read('https://github.com/'+repo+'/releases/download/gardev-index/index.json?tag='+tag)
+        index=json.loads(doc['payload'])
+        return index['repository']==repo and index['channels']['threats']['tag']==tag
+    except (OSError,ValueError,TypeError,KeyError):
+        return False
+
 def main():
     now=int(time.time())
-    repo=json.loads((ROOT/'local.json').read_text())['repository']
+    cfg=json.loads((ROOT/'local.json').read_text())
+    repo=cfg['repository']
     if not re.fullmatch(r'[\w.-]+/[\w.-]+',repo): raise ValueError('repository')
     api='https://api.github.com/repos/'+repo
     s=json.loads(FILE.read_text()) if FILE.exists() else {}
@@ -58,6 +68,10 @@ def main():
     if not should_apply(s,z,tag,now):
         record(s)
         print('Already applied',tag)
+        return
+    if cfg.get('signedIndex') and now-published<300 and not index_ready(repo,tag):
+        record(s)
+        print('Waiting for signed channel metadata',tag)
         return
     PHASE.write_text('1')
     record(s)

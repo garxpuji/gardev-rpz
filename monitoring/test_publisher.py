@@ -17,3 +17,13 @@ class Publisher(unittest.TestCase):
         self.assertEqual(telemetry(s,105)['publisher_api'],0)
         t=telemetry(s,4000)
         self.assertEqual((t['publisher_age'],t['publisher_failed'],t['publisher_api'],t['publisher_error']),(3910,1,1,3))
+
+    def test_index_wait(self):
+        from publisher import index_ready
+        import json
+        def read(url):
+            return dict(payload=json.dumps(dict(repository='a/b',channels=dict(threats=dict(tag='security-3-1')))))
+        self.assertTrue(index_ready('a/b','security-3-1',read))
+        self.assertFalse(index_ready('a/b','security-2-1',read))
+        self.assertFalse(index_ready('x/y','security-3-1',read))
+        self.assertFalse(index_ready('a/b','security-3-1',lambda url:{}))
