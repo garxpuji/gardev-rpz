@@ -12,7 +12,7 @@ const fast = process.argv.includes('--threats')
 const fixture = process.argv.includes('--fixture')
 const now = Math.floor(Date.now() / 1000)
 const old = fs.existsSync('previous/statistics.json') ? json('previous/statistics.json') : {}
-const stats = { version: 2, release: '2.6.7', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
+const stats = { version: 2, release: '2.6.8', serial: Math.max(now, (old.serial || 0) + 1), built: new Date().toISOString(), categories: {}, profiles: {} }
 const dir = 'dist/'
 
 function delta(current, previous) {
@@ -212,7 +212,7 @@ async function main() {
         rm(...group.map(k => k + '.txt'))
         {
           const normal = require('./lib/registry.cjs').normal
-          if (new Set(normal).size < 500) throw Error('Regression sample too small')
+          if (new Set(normal).size < 2000) throw Error('Regression sample too small')
           fs.writeFileSync('controls', normal.join('\n') + '\n')
           run('bash', ['-c', 'grep -Fxf controls "$@" && exit 2; test $? = 1', 'controls', ...files])
           stats.normalControls = normal.length

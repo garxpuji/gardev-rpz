@@ -929,6 +929,76 @@
                 ]
               }
             ]
+          },
+          {
+            "uuid": "b58449f9aadf4aa090d63a2848c274ed",
+            "name": "GarDev RPZ Â· Pembaruan tertunda karena kapasitas",
+            "key": "gardev.deferred",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.deferred"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "a22ebc80079443b19409e56a8403f174",
+                "name": "GarDev RPZ Â· Pembaruan tertunda karena kapasitas",
+                "expression": "last(/GarDev RPZ 2.6/gardev.deferred)=1",
+                "priority": "WARNING",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "d2aadc929a19474aac5ae9947c7c7b23",
+            "name": "GarDev RPZ Â· Kandidat pembaruan dikarantina",
+            "key": "gardev.quarantined",
+            "type": "DEPENDENT",
+            "delay": "0",
+            "history": "7d",
+            "trends": "90d",
+            "value_type": "UNSIGNED",
+            "master_item": {
+              "key": "vfs.file.contents[/var/lib/prometheus/node-exporter/gardev_watch.json]"
+            },
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.quarantined"
+                ]
+              }
+            ],
+            "triggers": [
+              {
+                "uuid": "a2838a8a09de48208ede53ff6b0f2c67",
+                "name": "GarDev RPZ Â· Kandidat pembaruan dikarantina",
+                "expression": "last(/GarDev RPZ 2.6/gardev.quarantined)=1",
+                "priority": "HIGH",
+                "tags": [
+                  {
+                    "tag": "service",
+                    "value": "gardev-rpz"
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

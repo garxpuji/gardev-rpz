@@ -115,6 +115,22 @@ def main():
     zbx = {'timestamp':now}
     def metric(name,value,labels=''):
         data.append('gardev_'+name+labels+' '+str(value))
+    zbx['deferred']=int(any(state[k].get('deferred') for k in POLICY))
+    zbx['quarantined']=int(any(state[k].get('quarantine') for k in POLICY))
+    for key in ['deferred','quarantined']:
+        metric('update_'+key,zbx[key])
+    for zone in POLICY:
+        for key in ['skipped','deferrals']:
+            metric('update_'+key+'_total',state[zone].get(key,0),'{zone="'+zone+'"}')
+    mem=Path('/proc/meminfo').read_text()
+    metric('available_bytes',int(mem.split('MemAvailable:')[1].split()[0])*1024)
+    disk=os.statvfs(ROOT)
+    metric('free_bytes',disk.f_bavail*disk.f_frsize)
+    metric('load_per_cpu',os.getloadavg()[0]/os.cpu_count())
+    for key in ['cpu','io','memory']:
+        path=Path('/proc/pressure')/key
+        if path.exists():
+            metric('pressure_percent',float(path.read_text().split('avg10=')[1].split()[0]),'{resource="'+key+'"}')
     valid=feed_health(state,now,metric)
     indexes={}
     for zone,cats in POLICY.items():

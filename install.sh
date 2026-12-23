@@ -12,7 +12,7 @@ interactive=0 activate=0 plan=0
 die(){ echo "$*" >&2; exit 1; }
 if (($#==0));then
   interactive=1
-  echo 'GarDev RPZ 2.6.7 | Public Ready'
+  echo 'GarDev RPZ 2.6.8 | Public Ready'
   PS3='Mode > '
   select mode in client isp publisher monitoring upgrade uninstall;do [[ -n $mode ]] && break;done
 elif [[ $1 != -* ]];then

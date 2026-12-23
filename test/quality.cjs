@@ -26,7 +26,7 @@ assert.equal(test('bca.co.id', ['malware']).review[0].critical, true)
 assert.equal(test('bca.co.id', ['malware']).exceptions.size, 0)
 console.log('Selective wildcard, clinical exception and institutional review checks passed')
 const registry = require('../lib/registry.cjs')
-assert(new Set(registry.normal).size >= 500)
+assert(new Set(registry.normal).size >= 2000)
 for (const d of registry.protected) assert(test(d, ['malware']).review[0].critical)
 for (const record of Object.values(registry.records)) {
   assert(Number.isFinite(Date.parse(record.until)))

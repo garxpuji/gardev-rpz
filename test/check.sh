@@ -6,6 +6,7 @@ for file in install.sh uninstall.sh bin/gardev-rpz test/check.sh; do bash -n "$f
 node test/policy.cjs
 node test/feed.cjs
 node test/quality.cjs
+node test/reliability.cjs
 bash test/split.sh
 node test/supplement.cjs
 named-checkconf examples/zone.conf
@@ -16,7 +17,7 @@ cp -r lib config examples build.cjs sync.cjs "$scratch/"
 cd "$scratch"
 
 node build.cjs --fixture
-node -e 'const s=require("./dist/statistics.json"); if(s.release!=="2.6.7" || s.familyAudit.criticalMatches!==0 || !s.categories.malware.unchangedSince)throw Error("missing feed telemetry")'
+node -e 'const s=require("./dist/statistics.json"); if(s.release!=="2.6.8" || s.familyAudit.criticalMatches!==0 || !s.categories.malware.unchangedSince)throw Error("missing feed telemetry")'
 test -s dist/allow.txt
 test -s dist/block.txt
 (cd dist && sha256sum -c SHA256SUMS)

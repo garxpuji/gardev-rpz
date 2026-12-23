@@ -18,6 +18,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Test split update, resource checks and rollback
+        if: matrix.guest == 'ubuntu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bind9 bind9-utils dnsutils
+          bash test/check.sh
+          sudo bash test/rollback.sh
       - if: matrix.guest == 'ubuntu'
         run: sudo bash test/full-vm.sh
       - if: matrix.guest == 'debian'

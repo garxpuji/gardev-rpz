@@ -13,6 +13,7 @@ def validate():
 cursor=Path('/var/lib/gardev-publisher-alert/cursor')
 labels={'publisher_age':'Rilis Threats terlambat (>50 menit)','publisher_failed':'Build Threats gagal',
         'publisher_api':'API atau pemantauan publisher terganggu','publisher_error':'Unduh, validasi atau penerapan Threats gagal'}
+labels.update(deferred='Pembaruan ditunda karena kapasitas',quarantined='Kandidat pembaruan dikarantina')
 labels.update(ratio_alarm='Rasio timeout upstream tinggi selama tiga pemeriksaan',
               pattern_suspects='Pola subdomain acak berulang, perlu tinjauan lokal',
               pattern_stale='Sampel subdomain terlambat atau terbatas')
@@ -41,6 +42,7 @@ def telegram(method,values):
 
 def message(host,key,value,event):
     dashboard='gardev-publisher-263' if key.startswith('publisher_') else 'gardev-upstream-264'
+    if key in ('deferred','quarantined'):dashboard='gardev-performance-268'
     return f'GarDev RPZ | {"PROBLEM" if value=="1" else "RECOVERY"} | {host}\nTrigger: {labels[key]}\nZabbix #{event}\n{dashboard_url}/d/{dashboard}'
 
 def main():

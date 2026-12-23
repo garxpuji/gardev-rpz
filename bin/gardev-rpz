@@ -5,13 +5,30 @@ root=/etc/bind/gardev-rpz
 lib=/usr/local/lib/gardev-rpz
 if [[ -s "$root/split.json" ]]; then
   case "${1:-update}" in
-    update|base) set -- update base ;;
+    lookup|explain|doctor|health|sources|diff) ;;
+    update)
+      if [[ ${2:-} == --dry-run ]]; then
+        for zone in base threats; do
+          flock -s -w 60 "$root/sync.lock" /usr/bin/node "$lib/split.cjs" preview "$zone"
+        done
+        exit 0
+      fi
+      [[ $# -le 1 ]] || exit 2
+      set -- update base ;;
+    base) set -- update base ;;
     threats) set -- update threats ;;
     status) set -- status ;;
-    *) echo 'Split Family accepts base, threats, status' >&2; exit 2 ;;
+    *) echo 'Expected base, threats, status, update [--dry-run], health, doctor, diff, sources, lookup or explain' >&2; exit 2 ;;
   esac
-  exec flock -w 600 "$root/sync.lock" /usr/bin/node "$lib/split.cjs" "$@"
+  for delay in 0 60 120 240; do
+    sleep "$delay"
+    flock -w 600 "$root/sync.lock" /usr/bin/node "$lib/split.cjs" "$@" && exit 0
+    rc=$?
+    [[ $rc == 75 && $1 == update ]] || exit "$rc"
+  done
+  exit 75
 fi
+if [[ ${1:-} == update && ${2:-} == --dry-run ]]; then set -- check; fi
 if [[ "${1:-}" == "status" ]]; then
   exec /usr/bin/node "$lib/sync.cjs" "$@"
 fi

@@ -5,6 +5,7 @@ const {run, download, digest, json, save, unpack, rm, count, sort, rules, scan, 
 const {guard, targetName} = require('./lib/policy.cjs')
 const {assess} = require('./lib/quality.cjs')
 const {normal} = require('./lib/registry.cjs')
+const {resources,busy,audit,inspect}=require('./lib/reliability.cjs')
 const feeds = require('./config/feeds.json')
 const zones = {
   base: ['gardev-rpz', 'rpz.zone', ['trustpositif','adult','gambling']],
@@ -17,6 +18,11 @@ function protect(step) {
   if(protectedBase) run('python3',[__dirname+'/guard.py',step])
 }
 const mode = process.argv[2]
+const dry=mode==='preview'
+function capacity(k) {
+  const reason=busy(resources(root),k,fs.existsSync(root+'/.guard-enabled'))
+  if(reason)throw Object.assign(Error('Deferred: '+reason),{defer:reason})
+}
 const now = () => Math.floor(Date.now()/1000)
 const read = file => fs.existsSync(file) ? json(file) : {}
 const state = () => read(root+'/split.json')
@@ -88,7 +94,8 @@ async function update(k,init) {
   const s=state(), old=s[k]
   if (init ? old || fs.existsSync(dst) : !old || !fs.existsSync(dst)) throw Error('Unexpected zone state')
   if (!init && serial(name)!==old.serial) throw Error('Active zone drift')
-  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,k,root)
+  if(!init)capacity(k)
+  const signed=cfg.signedIndex && require('./lib/public.cjs').channel(cfg,k,dry?process.cwd():root)
   const base=signed || process.env.GARDEV_BASE_URL || source(k)
   function phase(n) {
     if(k==='threats' && process.env.GARDEV_PHASE) fs.writeFileSync(process.env.GARDEV_PHASE,String(n))
@@ -109,18 +116,29 @@ async function update(k,init) {
      !(stats.normalControls>=500) || stats.familyAudit.criticalMatches!==0 || !Number.isSafeInteger(stats.serial) ||
      stats.serial<(old?.release||0) || stats.serial>now()+300 || now()-stats.serial>maxAge) throw Error('Rejected snapshot '+k)
   const target=targetName(cfg.target)
-  const inputs=[digest('SHA256SUMS'),target,...['allow.txt','block.txt'].map(f=>digest(root+'/'+f)),digest(__filename),digest(require.resolve('./lib/registry.cjs'))].join(':')
-  if(old && old.inputs===inputs && now()-old.fetched<=maxAge && digest(dst)===old.zone && digest(root+'/'+k+'.names')===old.namesHash) {
-    Object.assign(old,{checked:now(),success:1,changed:0})
-    s.last=k
-    publish(s)
-    console.log(k,'unchanged',old.release)
-    return
-  }
   const freshness={}
   for(const cat of cats) {
     const m=stats.categories[cat]
     if(!Number.isSafeInteger(m.fetched)||m.stale||now()-m.fetched>maxAge||m.fetched>now()+300)throw Error('Stale '+cat)
+    if(!/^[a-f0-9]{64}$/.test(m.sha256)||m.sha256!==sums.get(cat+'.txt.gz'))throw Error('Category hash '+cat)
+    freshness[cat]={sources:[...m.sources,...(m.supplements||[])],total:m.total,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
+  }
+  const fetched=Math.min(...Object.values(freshness).map(c=>c.fetched))
+  const inputs=JSON.stringify([target,...cats.map(c=>[stats.categories[c].sha256,stats.categories[c].total]),
+    ...['allow.txt','block.txt'].map(f=>[sums.get(f),digest(root+'/'+f)]),digest(__filename),
+    ...['registry','quality','policy','io','reliability'].map(f=>digest(require.resolve('./lib/'+f+'.cjs'))),digest(require.resolve('./config/feeds.json'))])
+  if(old && old.inputs===inputs && digest(dst)===old.zone && digest(root+'/'+k+'.names')===old.namesHash) {
+    if(!dry){
+      Object.assign(old,{checked:now(),success:1,changed:0,release:stats.serial,freshness,fetched,
+        skipped:(old.skipped||0)+1,deferred:0,quarantine:null})
+      s.last=k
+      publish(s)
+    }
+    console.log(k,'unchanged',stats.serial)
+    return
+  }
+  for(const cat of cats) {
+    const m=stats.categories[cat]
     const path=cat+'.txt'
     get(path+'.gz')
     if(digest(path+'.gz')!==m.sha256)throw Error('Category hash '+cat)
@@ -128,12 +146,15 @@ async function update(k,init) {
     const n=count(path)
     if(n!==m.total)throw Error('Count mismatch')
     guard(n,process.env.GARDEV_FIXTURE==='1' && typeof base==='string' && base.startsWith('file://')?1:feeds[cat].min,old?.freshness[cat].total,feeds[cat].minRatio,feeds[cat].maxRatio)
-    freshness[cat]={sources:[...m.sources,...(m.supplements||[])],total:n,fetched:m.fetched,unchangedSince:m.unchangedSince||m.fetched,origin:m.origin}
   }
   for(const f of ['allow.txt','block.txt'])get(f,5000000)
   const allow=rules('allow.txt'),block=rules('block.txt')
   for(const d of rules(root+'/block.txt')){allow.delete(d);block.add(d)}
-  for(const d of rules(root+'/allow.txt'))allow.add(d)
+  const localBlock=rules(root+'/block.txt')
+  for(const d of rules(root+'/allow.txt')){
+    if(localBlock.has(d))throw Error('Protected local allow/block conflict')
+    allow.add(d)
+  }
   const policy=assess(cats,allow,block,target)
   if(policy.review.some(r=>r.critical))throw Error('Protected service matched')
   const selective=[...policy.wildcard].sort()
@@ -143,17 +164,22 @@ async function update(k,init) {
   sort([...cats.map(c=>c+'.txt'),'extra'],'merged')
   fs.writeFileSync('allow', [...allow].map(d=>d+'\n').join(''))
   run('bash',['-ec','grep -Fvx -f allow merged'],'names')
-  fs.writeFileSync('controls',normal.join('\n')+'\n')
-  run('bash',['-c','grep -Fxf controls names && exit 2; test $? = 1'])
+  audit('names',selective)
   const n=count('names')
   guard(n,1,old?.count,0.6,1.65)
-  const hash=require('node:crypto').createHash('sha256').update(digest('names')+target+JSON.stringify(selective)).digest('hex')
+  const namesHash=digest('names')
+  const hash=require('node:crypto').createHash('sha256').update(namesHash+target+JSON.stringify(selective)).digest('hex')
   const changed=!old || hash!==old.hash || digest(dst)!==old.zone
   const next=changed?Math.max(now(),(old?.serial||0)+1):old.serial
-  const z={...old,inputs,namesHash:digest('names'),hash,serial:next,release:stats.serial,count:n,selective,exceptions:[...policy.exceptions],review:policy.review,
-    freshness,fetched:Math.min(...Object.values(freshness).map(c=>c.fetched)),success:1,changed:+changed,checked:now()}
+  const z={...old,inputs,namesHash,target,deferred:0,quarantine:null,skipped:(old?.skipped||0)+Number(!changed),hash,serial:next,release:stats.serial,count:n,selective,exceptions:[...policy.exceptions],review:policy.review,
+    freshness,fetched,success:1,changed:+changed,checked:now()}
   s[k]=z;s.last=k
+  if(dry) {
+    console.log(JSON.stringify({zone:k,changed,release:stats.serial,count:n,delta:n-old.count,selective,review:z.review.length}))
+    return
+  }
   if(changed) {
+    if(!init)capacity(k)
     if(await zone('names','raw',next,false,new Set(),{target,origin:name,format:'raw',selective:policy.wildcard})!==n)throw Error('Compilation mismatch')
     run('named-checkzone',['-f','raw',name,'raw'])
     fs.chmodSync('raw',0o644)
@@ -162,6 +188,7 @@ async function update(k,init) {
       fs.copyFileSync(dst,root+'/previous-'+k+'.zone')
       fs.copyFileSync(root+'/split.json',root+'/previous-'+k+'.json')
     }
+    if(!init)capacity(k)
     phase(3)
     protect('begin')
     fs.renameSync('raw',dst)
@@ -191,6 +218,8 @@ async function update(k,init) {
 }
 async function main() {
   if(cfg.profile!=='family'||cfg.format!=='raw'||cfg.wildcard||!cfg.qualityPolicy)throw Error('Expected selective Family/raw')
+  if(['lookup','explain','health','doctor','sources','diff'].includes(mode))
+    return inspect(root,cfg,state(),zones,mode,process.argv[3],serial)
   if(mode==='status') {
     const s=state()
     for(const k of Object.keys(zones))if(serial(zones[k][0])!==s[k].serial)throw Error('Serial drift '+k)
@@ -199,16 +228,35 @@ async function main() {
   }
   if(mode==='metrics')return publish(state())
   const k=process.argv[3]
-  if(!Object.hasOwn(zones,k)||!['init','update'].includes(mode))throw Error('Expected init/update base/threats')
+  if(!Object.hasOwn(zones,k)||!['init','update','preview'].includes(mode))throw Error('Expected init/update base/threats')
+  if(mode==='update' && fs.existsSync(root+'/.guard-active'))throw Error('Pending recovery')
   const tmp=fs.mkdtempSync(root+'/.split-')
   process.chdir(tmp)
-  if(mode==='update' && fs.existsSync(root+'/.guard-active'))throw Error('Pending recovery')
   try { await update(k,mode==='init') }
   catch(e) {
     if(protectedBase && fs.existsSync(root+'/.guard-active'))protect('recover')
     if(mode==='update') {
       const s=state()
-      if(s[k]){s[k].success=0;s[k].checked=now();s.last=k;put(root+'/split.json',s);metrics(s)}
+      if(s[k]){
+        const z=s[k]
+        if(e.defer){
+          z.deferred ||= now()
+          z.deferrals=(z.deferrals||0)+1
+          process.exitCode=75
+          console.error(e.message)
+        }else{
+          z.success=0
+          z.deferred=0
+          if(/^(Protected|Unexpected domain count|Rejected snapshot|Stale |Count mismatch|Category hash|Checksum|Invalid signed|Invalid release index|Compilation mismatch|Invalid normalized)/.test(e.message)){
+            z.quarantine={time:now(),reason:e.message.slice(0,100),manifest:fs.existsSync('SHA256SUMS')?digest('SHA256SUMS'):null}
+            put(root+'/quarantine-'+k+'.json',z.quarantine)
+          }
+        }
+        s.last=k
+        put(root+'/split.json',s)
+        metrics(s)
+        if(e.defer)return
+      }
     }
     throw e
   } finally {process.chdir(root);rm(tmp)}

@@ -43,6 +43,8 @@ item('publisher_age','Publisher Threats terlambat lebih dari 50 menit','last(KEY
 item('publisher_failed','Build Threats gagal','last(KEY)=1','HIGH')
 item('publisher_api','Monitor publisher atau API tidak tersedia','min(KEY,#3)>0 or nodata(KEY,15m)=1','AVERAGE')
 item('publisher_error','Threats gagal unduh (1), validasi (2) atau penerapan (3)','last(KEY)>0','HIGH')
+item('deferred','Pembaruan tertunda karena kapasitas','last(KEY)=1','WARNING')
+item('quarantined','Kandidat pembaruan dikarantina','last(KEY)=1','HIGH')
 group='Templates/Applications'
 doc={'zabbix_export':{'version':'7.0','template_groups':[dict(uuid='a571c0d144b14fd4a87a9d9b2aa9fcd6',name=group)],
     'templates':[dict(uuid=uid('template'),template=name,name=name,groups=[dict(name=group)],items=items)]}}
