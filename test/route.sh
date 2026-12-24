@@ -64,7 +64,7 @@ expect() {
   [[ "$got" == "$3" ]] || { echo "FAIL $1: expected $3, got $got"; exit 1; }
   echo "ok $1: $got"
 }
-clean() { ! nft list ruleset | grep -q gardev26 && ! grep -q 'dport=53 .*sport=15553' /proc/net/nf_conntrack || { echo "FAIL $1: leftovers"; exit 1; }; }
+clean() { ! nft list ruleset | grep -q gardev26 && python3 "$(dirname "$route")/conntrack.py" | grep -q '^Released 0 ' || { echo "FAIL $1: leftovers"; exit 1; }; }
 
 standby
 expect 'before switch' 40000 main

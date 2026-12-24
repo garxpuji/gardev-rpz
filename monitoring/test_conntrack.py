@@ -1,17 +1,26 @@
-import struct, unittest
+import socket, struct, unittest
 import conntrack as c
 
-ROW='ipv4     2 {} 17 106 src=10.0.0.2 dst=192.0.2.8 sport={} dport=53 src=192.0.2.8 dst=10.0.0.2 sport={} dport={} [ASSURED] mark=0 zone=0 use=2\n'
+CLIENT,SERVER=socket.inet_aton('10.0.0.2'),socket.inet_aton('192.0.2.8')
+
+def side(kind,proto,src,dst,sport,dport):
+    ports=c.attr(1,bytes([proto]))+c.attr(2,struct.pack('>H',sport))+c.attr(3,struct.pack('>H',dport))
+    return c.attr(kind|c.NESTED,c.attr(1|c.NESTED,c.attr(1,src)+c.attr(2,dst))+c.attr(2|c.NESTED,ports))
+
+def entry(proto,sport,dport,reply):
+    return b'\2\0\0\0'+side(1,proto,CLIENT,SERVER,sport,dport)+side(2,proto,SERVER,CLIENT,reply,sport)+c.attr(3,b'\0'*4)
 
 class Flows(unittest.TestCase):
     def test_only_standby_flows(self):
-        text=(ROW.format('udp      17',40001,15553,40001)+ROW.format('udp      17',40002,53,40002)
-              +ROW.format('tcp      6',40003,15553,40003).replace('106 src','106 ESTABLISHED src',1)
-              +ROW.format('udp      17',15553,53,15553))
-        self.assertEqual(c.parse(text),[(17,'10.0.0.2','192.0.2.8',40001),(6,'10.0.0.2','192.0.2.8',40003)])
+        for proto in (6,17):
+            self.assertEqual(c.standby(entry(proto,40001,53,15553)),(proto,CLIENT,SERVER,struct.pack('>H',40001)))
+        self.assertIsNone(c.standby(entry(17,40002,53,53)))
+        self.assertIsNone(c.standby(entry(17,40003,15553,15553)))
+        icmp=c.attr(1|c.NESTED,c.attr(1,CLIENT)+c.attr(2,SERVER))+c.attr(2|c.NESTED,c.attr(1,b'\1'))
+        self.assertIsNone(c.standby(b'\2\0\0\0'+c.attr(1|c.NESTED,icmp)+c.attr(2|c.NESTED,icmp)))
 
-    def test_message(self):
-        data=c.message(7,(17,'10.0.0.2','192.0.2.8',40001))
-        size,kind,flags,seq,_=struct.unpack('=IHHII',data[:16])
-        self.assertEqual((size,kind,flags,seq),(len(data),0x102,5,7))
-        self.assertIn(struct.pack('>H',40001),data)
+    def test_delete_targets_original_tuple(self):
+        flow=c.standby(entry(17,40001,53,15553))
+        (kind,body),=c.messages(c.delete(7,flow))
+        self.assertEqual(kind,c.DELETE)
+        self.assertEqual(c.endpoints(c.attrs(body[4:])[1]),(17,CLIENT,SERVER,struct.pack('>H',40001),struct.pack('>H',53)))
