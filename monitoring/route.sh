@@ -27,11 +27,19 @@ insert rule inet filter_dns input ip saddr @clients ct status dnat ct original p
 EOF
     ;;
   direct|clean)
-    if nft list table ip gardev26 >/dev/null 2>&1;then nft delete table ip gardev26;fi
-    if [[ "$1" == clean ]]; then
-      h=$(nft -a list chain inet filter_dns input | awk '/comment "gardev26-bridge"/{print $NF}')
-      if [[ "$h" =~ ^[0-9]+$ ]]; then nft delete rule inet filter_dns input handle "$h"; fi
+    # Without a live standby there is nothing to drain. ExecStopPost relies on this after a crash.
+    if [[ "$1" == direct ]] && systemctl is-active --quiet gardev-sidecar; then
+      # Keep the chain. Removing the last NAT hook stops translation of live flows and
+      # the kernel then drops their replies. New flows already reach the main resolver.
+      if nft list table ip gardev26 >/dev/null 2>&1;then nft flush chain ip gardev26 pre;fi
+      exit 0
     fi
+    # Release flows while the NAT hook still exists, so none is left untranslated in between.
+    if nft list table ip gardev26 >/dev/null 2>&1;then nft flush chain ip gardev26 pre;fi
+    python3 "$(dirname "$(readlink -f "$0")")/conntrack.py" || echo 'Standby flows not released' >&2
+    if nft list table ip gardev26 >/dev/null 2>&1;then nft delete table ip gardev26;fi
+    h=$(nft -a list chain inet filter_dns input | awk '/comment "gardev26-bridge"/{print $NF}')
+    if [[ "$h" =~ ^[0-9]+$ ]]; then nft delete rule inet filter_dns input handle "$h"; fi
     ;;
   *) exit 2 ;;
 esac

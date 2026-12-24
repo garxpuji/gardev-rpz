@@ -118,6 +118,7 @@ copy_code(){
      if [[ $f == *.sh ]]; then install -m755 "monitoring/$f" "$lib/"; else install -m644 "monitoring/$f" "$lib/"; fi
    fi
  done
+ if [[ $mode == upgrade && -e "$lib/route.sh" ]]; then install -m644 monitoring/conntrack.py "$lib/"; fi
  install -m755 bin/gardev-rpz /usr/local/sbin/gardev-rpz
 }
 if [[ $mode == upgrade ]];then

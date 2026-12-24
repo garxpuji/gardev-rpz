@@ -2,6 +2,9 @@
 
 All notable changes to **GarDev RPZ** are documented here.
 
+## Unreleased
+- Fixed client DNS timeouts after Base maintenance. `route.sh direct` now keeps the NAT hook while live flows drain, and retirement releases remaining standby conntrack entries (`monitoring/conntrack.py`). If the standby exits early, clients return to the main resolver immediately.
+
 ## v2.7.2 — Indonesia Protection
 - Upgraded `lib/indonesia.cjs` (`fraud-id` v2) with de-leetspeak and repeated-letter normalization, multi-label matching outside public suffixes, `.biz.id` phishing support (while keeping `.co.id`, `.or.id`, `.net.id`, and `.go.id`/institutional namespaces excluded, and keeping `judol` conservative without `.biz.id`), and expanded token-bounded Indonesian banking, e-wallet, public-service, courier/APK, and paylater/pinjol scam indicators.
 - Added MIT-licensed `Phishing.Database` ACTIVE shard 2 (`phishing-domains-ACTIVE2.txt`) with `scope: "fraud-id"` and tracked `scopeVersion` in `lib/supplement.cjs` so one-time scope upgrades transition cleanly while keeping the `0.5x..2x` ratio guard active for subsequent builds.

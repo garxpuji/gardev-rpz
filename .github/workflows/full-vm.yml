@@ -26,6 +26,7 @@ jobs:
           bash test/mirror-lab.sh
           python3 -m unittest discover monitoring
           bash test/check.sh
+          sudo bash test/route.sh
           sudo bash test/rollback.sh
       - if: matrix.guest == 'ubuntu'
         run: sudo bash test/full-vm.sh
